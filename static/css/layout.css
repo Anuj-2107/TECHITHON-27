@@ -1,0 +1,18 @@
+/* Shared overflow guardrails for content inside the common page container. */
+/* Preserve inner card padding; only the outer section edges are aligned. */
+.wrap > *, .grid > *, .split > *, .detail > *, .campus-home-stack > *, .auth-layout > * { min-width: 0; }
+.page-head .wrap, .page-content, .official-feed, .campus-page-content { min-width: 0; }
+.campus-home-stack, .campus-home-directory, .campus-home-cta { width: 100%; max-width: none; margin-inline: 0; }
+.page-head p, .section-head p { overflow-wrap: anywhere; }
+.otp-card { max-width: 680px; }
+select[multiple] { min-height: 150px; padding: 10px; }
+select[multiple] option { padding: 8px; white-space: normal; }
+@media (max-width: 600px) {
+  .account-nav { max-width: 100%; flex-wrap: wrap; }
+  .campus-home-cta { flex-direction: column; align-items: flex-start; }
+}
+/* Preserve deliberate centred game boards while the surrounding stage follows the grid. */
+.table-scroll { max-width: 100%; overflow-x: auto; }
+
+.public-event-poster { margin: 0 0 24px; }
+.public-event-poster img { max-width: 100%; max-height: 640px; width: auto; height: auto; object-fit: contain; border-radius: 8px; }

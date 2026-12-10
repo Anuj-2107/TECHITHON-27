@@ -1,0 +1,40 @@
+"""Offline core regression tests. No live database is modified."""
+import os, tempfile, sys
+from pathlib import Path
+with tempfile.TemporaryDirectory() as temp:
+    os.environ['TECH_DB']=str(Path(temp)/'test.db')
+    os.environ['TECH_ADMIN_KEY']='test-admin-key'
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+    from backend import core
+    core.init()
+    def call(path,body=None,token='',status=200):
+        d,s=core.handle('/api/'+path,'GET' if body is None else 'POST',body or {},token)
+        assert s==status,(path,s,d)
+        return d
+    assert call('data')['festival']['date']=='12 December 2026'
+    for event in core.EVENTS.values():
+        t=call('assistant',{'question':'When does '+event['name']+' start?'})
+        assert event['time'] in t['answer'] and t['topic']==event['id'],t
+        assert event['venue'] in call('assistant',{'question':'Where is it?','topic':event['id']})['answer']
+        assert event['desk'] in call('assistant',{'question':'Who is responsible?','topic':event['id']})['answer']
+        assert str(event['team']) in call('assistant',{'question':'How many team members?','topic':event['id']})['answer']
+    assert 'Sunil Rane' in call('assistant',{'question':'Who is the founder?'})['answer']
+    assert '11 December 2026' in call('assistant',{'question':'When is website development competition?'})['answer']
+    assert '10:30' in call('assistant',{'question':'robotics timing'})['answer']
+    assert '12 December 2026' in call('assistant',{'question':'festival date'})['answer']
+    e=dict(core.EVENTS['chess']); e.update(key='test-admin-key',time='14:15',coordinator='Test coordinator',phone='0000000000')
+    call('admin/event',{**e,'key':'bad'},status=403)
+    call('admin/event',{**e,'time':'99:99'},status=400)
+    call('admin/event',e)
+    assert core.EVENTS['chess']['time']=='14:15'
+    assert 'Test coordinator' in call('assistant',{'question':'chess coordinator'})['answer']
+    assert '0000000000' in call('assistant',{'question':'what is their phone number','topic':'chess'})['answer']
+    # verify override persistence even after state is reset in memory
+    core.EVENTS['chess']['time']='14:00'; core.init(); assert core.EVENTS['chess']['time']=='14:15'
+    u=call('signup',{'name':'Test User','email':'test@example.com','college':'Test College','password':'examplepass123'})['token']
+    call('discover',{'secret':'core'},status=401)
+    call('discover',{'secret':'invalid'},u,status=400)
+    assert call('discover',{'secret':'core'},u)['message']=='Achievement unlocked!'
+    assert call('discover',{'secret':'core'},u)['message']=='Already discovered.'
+    assert call('me',token=u)['discoveries']==['core']
+    print('PASS: eight event timings, venue/team/council follow-ups, founder, competition separation, admin edits/auth/validation/persistence, live assistant sync, authenticated achievements and duplicate prevention.')

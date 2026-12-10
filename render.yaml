@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: techithon27
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m backend.db_init && gunicorn app:app --config gunicorn.conf.py
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: TECH_DISABLE_DEMO
+        value: "1"
+      - key: TECH_LOCAL_DEMO
+        value: "0"
+      - key: TECH_HTTPS
+        value: "1"
+      - key: TECH_REQUIRE_VERIFY
+        value: "1"
+      - key: TECH_REQUIRE_PUBLIC_INVITES
+        value: "1"
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: MAIL_PROVIDER
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false

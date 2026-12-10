@@ -1,0 +1,9 @@
+# Brevo on Render
+
+Keep Brevo HTTPS rather than SMTP for production. In Render Environment set MAIL_PROVIDER=brevo, BREVO_API_KEY to your valid restricted regular API key, MAIL_FROM to the verified sender. Use a verified sender and an activated transactional account. Check that the key has the transactional sending and sender-read permissions required by Brevo. Rotate any key previously exposed in a screenshot.
+
+Keep IP protection enabled. In the Render service Connect → Outbound tab, copy the service's outbound ranges. In https://app.brevo.com/security/authorised_ips authorize those specific ranges only after confirming they are the service's egress ranges. Shared egress ranges are not dedicated to you. A key working on your laptop does not demonstrate Render authorization. See https://render.com/docs/outbound-ip-addresses and https://help.brevo.com/hc/en-us/articles/5740111683858-Authorize-and-block-IP-addresses-for-API-and-SMTP-security .
+
+Admin → Volunteers exposes readiness and mail diagnostics. The test email sends to the configured sender only; confirm receipt in inbox/spam and check provider logs if missing. Local checks: `python check_config.py --smtp` (authentication), `python check_config.py --send-test` (asks before actual submission). Local setup: `python start_site.py --email-setup`. Production uses Render environment, not these launchers.
+
+401: inspect whether key invalid or IP unauthorized. 403: check access and provider activation. 429: quota/rate limits. Timeout: uncertain delivery, do not automatically repeat a submission that might have succeeded. Use a new invitation if needed; previous verification material is invalidated. No new volunteer permissions until a valid proof and explicit acceptance. OTP lets the volunteer manually open the website even if Brevo tracking redirects fail. Do not publish credentials or disable protection to remove warnings.

@@ -1,0 +1,20 @@
+import os,sys,tempfile
+from pathlib import Path
+with tempfile.TemporaryDirectory() as t:
+ os.environ['TECH_DB']=str(Path(t)/'test.db');os.environ['TECH_ADMIN_KEY']='test-admin-key';sys.path.insert(0,str(Path(__file__).resolve().parents[1]));from backend import core
+ core.init()
+ def call(path,body=None,token='',status=200):
+  d,s=core.handle('/api/'+path,'GET' if body is None else 'POST',body or {},token);assert s==status,(path,s,d);return d
+ key='test-admin-key';pw='example-password'
+ def user(n):return call('signup',{'name':n,'email':n+'@example.com','college':'College','password':pw,'phone':'+919999999999'})['token']
+ a,b=user('first'),user('second');r=call('register',{'event_id':'chess'},a,201);other=call('register',{'event_id':'robo-race'},b,201)
+ call('preferences',{'phone':'+919999999999','email_opt':True,'wa_opt':True},a)
+ call('admin/council',{'key':'wrong'},status=403);call('admin/council',{'key':key,'action':'assign','name':'Staff','email':'staff@example.com','password':pw,'event_id':'chess'})
+ s=call('login',{'email':'staff@example.com','password':pw})['token'];assert call('me',token=s)['user']['role']=='council';call('council/dashboard',token=a,status=403)
+ d=call('council/dashboard',token=s);assert len(d['registrations'])==1 and d['registrations'][0]['phone']=='+919999999999';assert d['registrations'][0]['id']==r['id'];call('council/checkin',{'id':other['id'],'checked_in':True},s,404);call('council/checkin',{'id':r['id'],'checked_in':True},s);call('register',{'event_id':'chess'},s,403)
+ call('announce',{'event_id':'robo-race','title':'Update','message':'Wrong event'},s,403);call('announce',{'event_id':'chess','title':'Reporting','message':'Bring your student ID'},s,201)
+ assert len(call('inbox',token=a)['items'])==1;assert call('inbox',token=b)['items']==[];call('inbox/read',{},a);assert call('inbox',token=a)['items'][0]['seen']==1
+ with core.connect() as c: assert c.execute('SELECT count(*) FROM delivery').fetchone()[0]==2
+ call('admin/council',{'key':key,'action':'revoke','email':'staff@example.com','event_id':'chess'});assert not call('council/dashboard',token=s)['registrations']
+ assert len(call('academic')['schools'])==10;assert 'BCA' in call('assistant',{'question':'What courses are available?'})['answer'];assert 'semester' in call('assistant',{'question':'BCA syllabus'})['answer'].lower()
+ print('PASS: role isolation, staff assignment/revocation, participant phone, scoped check-in and announcements, notification read status, opt-in delivery queue, academic guide.')

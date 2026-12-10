@@ -1,0 +1,25 @@
+import os,sys,tempfile
+from pathlib import Path
+with tempfile.TemporaryDirectory() as t:
+    os.environ['TECH_DB']=str(Path(t)/'test.db')
+    os.environ['TECH_ADMIN_KEY']='test-legacy-key'
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+    from backend import core; from scripts import setup_demo
+    setup_demo.setup()
+    def call(path,body=None,token='',status=200):
+        d,s=core.handle('/api/'+path,'GET' if body is None else 'POST',body or {},token)
+        assert s==status,(path,s,d)
+        return d
+    login={'email':'admin@example.invalid','password':'Admin@12345','role':'admin'}
+    a=call('login',login)['token']
+    assert call('me',token=a)['user']['role']=='admin'
+    call('admin',{},a);call('admin/council',{},a)
+    call('admin/event',dict(core.EVENTS['chess']),a)
+    call('announce',{'event_id':'chess','title':'Test','message':'Test'},a,201)
+    call('login',{**login,'role':'participant'},status=403)
+    c=call('login',{'email':'council@example.invalid','password':'Council@123','role':'council'})['token']
+    call('admin',{},c,403);call('admin/council',{},c,403)
+    call('logout',{},a);call('admin',{},a,403)
+    call('admin',{'key':'test-legacy-key'})
+    os.environ['TECH_HTTPS']='1';call('login',login,status=403)
+    print('PASS: predefined admin account, role isolation, session authorization, admin editing, announcements, sign-out, legacy key, HTTPS test-account restriction.')

@@ -1,0 +1,21 @@
+/* Catalogue styles: keep the existing royal palette and layout system. */
+.event-labels { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-block:.65rem; }
+.event-status { display:inline-flex; align-items:center; font-size:.76rem; font-weight:650; border:1px solid currentColor; border-radius:999px; padding:.28rem .65rem; line-height:1.35; }
+.status-open { color:#8ee3ad; background:#123527; }
+.status-closed { color:#ffb4b4; background:#3a2025; }
+.status-unverified,.status-upcoming,.status-unknown { color:#f0d18b; background:#352b1a; }
+.status-unavailable,.status-archived { color:#b9beca; background:#24262d; }
+.event-action { margin-top:.8rem; }
+.event-provenance { display:grid; gap:.45rem; padding:1rem 0; overflow-wrap:anywhere; }
+.event-provenance small { color:var(--muted,#aaa); }
+.event-facts { display:grid; grid-template-columns:minmax(105px,1fr) minmax(0,1.5fr); gap:.65rem; line-height:1.5; }
+.event-facts dt { color:var(--muted,#aaa); }
+.event-facts dd { margin:0; overflow-wrap:anywhere; }
+.schedule-group { margin:2rem 0; }
+.schedule-group>h3 { margin:0 0 1rem; color:var(--gold,#d4af37); }
+.seo-directory { padding-block:3rem; }
+.seo-directory .card { margin-block:1rem; }
+.seo-directory .card a { overflow-wrap:anywhere; }
+@media (max-width:600px) { .event-facts { grid-template-columns:1fr; gap:.25rem; } .event-facts dd { margin-bottom:.7rem; } }
+
+.catalogue-group-title { margin:2rem 0 1rem; font-size:clamp(1.2rem,2.8vw,1.7rem); }

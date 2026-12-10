@@ -1,0 +1,47 @@
+TECHITHON — Reliable email setup
+=================================
+Stop all earlier TECHITHON servers before setup. In this project folder,
+run START_WINDOWS.bat --email-setup (or python start_site.py --email-setup).
+The Windows masked password dialog supports paste. Nothing is saved until
+provider preflight succeeds. Never send your .env or API credentials to anyone.
+
+OPTION 1: GMAIL SMTP
+Use a Google App Password, not the account password. The launcher tries
+STARTTLS on 587 and implicit TLS on 465 when connection errors occur.
+It saves the working port, and all email operations share the same transport.
+An authentication rejection (534/535) stops retrying the same credentials.
+Connection/greeting or STARTTLS disconnections indicate a connection-stage
+problem, not proof of an invalid password. Test another network if desired.
+
+OPTION 2: BREVO HTTPS EMAIL (recommended after both SMTP ports disconnect)
+1. Sign up at https://www.brevo.com/ and enable transactional email sending.
+2. In Brevo settings, add and verify a sender email. Follow the provider's
+   domain authentication requirements; an owned sending domain may be needed.
+3. In SMTP & API settings, generate an API key (not an SMTP key).
+4. Run START_WINDOWS.bat --email-setup, choose 2, enter the verified sender and paste
+   the API key into the private prompt. Approve an IP authorization request
+   in your Brevo account if applicable, then repeat the setup.
+5. Preflight checks the key and active sender via HTTPS. It does not send mail.
+   The provider must also allow transactional sending for actual invitations.
+6. Run START_WINDOWS.bat --public. Send a real invitation to an address you
+   control and confirm on mobile using the current HTTPS link.
+
+Brevo sends via HTTPS port 443; no Gmail app password or SMTP connection is
+needed in this mode. There is no automatic provider switch during sending,
+no duplicate retry after ambiguous submission, and no access on delivery
+failure. Pending invitations still require explicit acceptance. All OTPs,
+password reset links, invitations and queued email announcements use the
+selected transport. API acceptance is not a guarantee of inbox delivery.
+
+Diagnostics: python check_config.py --smtp
+This checks the selected email provider without revealing secrets. The option
+name is retained for compatibility. Use email setup to persist a working port.
+
+Docs: https://developers.brevo.com/docs/send-a-transactional-email
+https://developers.brevo.com/docs/getting-started-with-senders-and-domains
+https://developers.brevo.com/docs/api-key-authentication
+
+Tests: python run_tests.py; or python tests/check_mail_transport.py
+The simulated HTTPS acceptance flow is tested via:
+python tests/check_invitation_lifecycle.py --brevo
+Live delivery requires your configured provider and reachable public URL.

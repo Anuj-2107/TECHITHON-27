@@ -1,0 +1,14 @@
+import os,sys,tempfile
+from pathlib import Path
+with tempfile.TemporaryDirectory() as t:
+ os.environ['TECH_DB']=str(Path(t)/'test.db');os.environ['TECH_ADMIN_KEY']='local-test-key';sys.path.insert(0,str(Path(__file__).resolve().parents[1]));from backend import core; from scripts import setup_demo
+ setup_demo.setup()
+ def call(path,body=None,token='',status=200):
+  d,s=core.handle('/api/'+path,'GET' if body is None else 'POST',body or {},token);assert s==status,(path,s,d);return d
+ p={'email':'participant@example.invalid','password':'Participant@123','role':'participant'};c={'email':'council@example.invalid','password':'Council@123','role':'council'}
+ a=call('login',p)['token'];b=call('login',c)['token'];call('login',{**p,'role':'council'},status=403);call('login',{**c,'role':'participant'},status=403);assert call('me',token=a)['user']['role']=='participant';assert call('me',token=b)['user']['role']=='council'
+ call('register',{'event_id':'robo-race'},a,201);assert len(call('council/dashboard',token=b)['registrations'])==1;call('council/dashboard',token=a,status=403)
+ for token in (a,b):call('logout',{},token);assert call('me',token=token)['user'] is None
+ data=call('data');assert len(data['campus_rooms'])>=10 and all(x['source'].startswith('https://') for x in data['campus_rooms']);assert all(e['contact_sample'] and e['email'].endswith('.invalid') and e['phone'].startswith('000') for e in data['events'])
+ assert 'floor 1' in call('assistant',{'question':'Where is the auditorium?'})['answer'];assert 'fictional sample contact' in call('assistant',{'question':'Who is the coordinator for chess?'})['answer'].lower()
+ print('PASS: local accounts, separate role login, role mismatch, registration visibility, sign-out/token invalidation, campus sources and sample council contacts.')

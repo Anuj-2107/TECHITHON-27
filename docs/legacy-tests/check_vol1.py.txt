@@ -1,0 +1,33 @@
+"""Test creation/reset of local accounts without touching real users or registrations."""
+import os,sys,tempfile
+from pathlib import Path
+with tempfile.TemporaryDirectory() as t:
+    os.environ['TECH_DB']=str(Path(t)/'test.db'); os.environ['TECH_ADMIN_KEY']='test-key'
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+    from backend import core; from scripts import setup_demo
+    def call(path,body=None,token='',status=200):
+        d,s=core.handle('/api/'+path,'GET' if body is None else 'POST',body or {},token)
+        assert s==status,(path,s,d)
+        return d
+    setup_demo.setup(reset=True,announce=False,legacy_key=False)
+    for _,email,password,role in setup_demo.ACCOUNTS:
+        tok=call('login',dict(email=email,password=password,role=role))['token']
+        assert call('me',token=tok)['user']['role']==role
+        call('login',dict(email=email,password=password,role='council' if role=='admin' else 'admin'),status=403)
+        call('logout',{},tok); assert call('me',token=tok)['user'] is None
+    participant=call('login',dict(email='participant@example.invalid',password='Participant@123',role='participant'))['token']
+    reg=call('register',{'event_id':'robo-race'},participant,201)['id']
+    real=call('signup',dict(name='Real Account',college='College',email='real@example.com',password='RealPassword123'))['token']
+    with core.connect() as c: c.execute('UPDATE users SET password=? WHERE email=?',(core.pw('OldPassword123'),'admin@example.invalid'))
+    setup_demo.setup(reset=True,announce=False,legacy_key=False)
+    assert call('me',token=participant)['user'] is None
+    assert call('me',token=real)['user']['email']=='real@example.com'
+    for _,email,password,role in setup_demo.ACCOUNTS:
+        tok=call('login',dict(email=email,password=password,role=role))['token']
+        if role=='participant': assert call('me',token=tok)['registrations'][0]['id']==reg
+        if role=='council': assert any(r['id']==reg for r in call('council/dashboard',token=tok)['registrations'])
+        if role=='admin': assert call('admin',{},tok)['registrations']
+    os.environ['TECH_DISABLE_DEMO']='1'; assert setup_demo.setup(reset=True,announce=False,legacy_key=False) is False
+    call('login',dict(email='admin@example.invalid',password='Admin@12345',role='admin'),status=403)
+    assert call('me',token=tok)['user'] is None
+    print('PASS: local account creation/reset, all three roles, sign-out, prior session invalidation, preserved registration and real user, deployment lockout.')

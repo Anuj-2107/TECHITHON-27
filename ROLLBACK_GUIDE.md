@@ -1,0 +1,3 @@
+# Rollback
+
+Keep the original source ZIP, private SQLite backup, production secret key and a secure PostgreSQL backup. Stop new writes before reverting. Render can redeploy a previously verified commit, but code rollback does not automatically undo a schema migration. Check schema compatibility before reverting. Restore a DB backup only into a separate database and verify counts/relationships before switching connections. After production writes, do not switch to the old SQLite snapshot without reconciling new records; that would lose registrations. Use PostgreSQL for production even during rollback. Rotate compromised credentials and invalidate pending invitations when needed. Do not discard the original data.

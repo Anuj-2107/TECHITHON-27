@@ -1,0 +1,232 @@
+/* Indoor campus wayfinding and contact cards */
+.indoor-guide {
+  min-width: 0;
+}
+.floor-stack {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+}
+.floor-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0,1fr);
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #ffffff19;
+  border-radius: 14px;
+  background: linear-gradient(120deg,#191722,#10121a);
+}
+.floor-row[hidden],.room-tile[hidden] {
+  display: none!important;
+}
+.floor-number {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  background: #d4af3710;
+  border-radius: 9px;
+  color: #e8ca86;
+}
+.floor-number strong {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+.floor-number small {
+  font-size: .58rem;
+  letter-spacing: .1em;
+}
+.floor-rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr));
+  gap: 8px;
+}
+.room-tile {
+  padding: 12px!important;
+  border: 1px solid #ffffff20;
+  border-radius: 10px;
+  background: #11151d;
+}
+.room-tile summary {
+  cursor: pointer;
+  display: grid;
+  gap: 5px;
+  list-style: none;
+}
+.room-tile summary:after {
+  content: 'View location +';
+  color: #d8be82;
+  font-size: .75rem;
+}
+.room-tile[open] summary:after {
+  content: 'Close details −';
+}
+.room-tile summary span {
+  font-size: .78rem;
+  color: #b6b7c0;
+}
+.floor-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.floor-filter button[aria-pressed=true] {
+  background: #e1c47e;
+  color: #101015;
+}
+.contact-block {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  padding: 14px;
+  margin: 14px 0;
+  border: 1px solid #d4af3733;
+  border-radius: 10px;
+  background: #d4af3708;
+}
+.contact-block .tag {
+  justify-self: start;
+}
+.game-stage canvas {
+  touch-action: none;
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+.game-controls button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.game-meta {
+  font-variant-numeric: tabular-nums;
+}
+.game-banner {
+  align-items: center;
+}
+.level-progress {
+  height: 7px;
+  border-radius: 9px;
+  background: #ffffff19;
+  overflow: hidden;
+  margin: 10px 0;
+}
+.level-progress i {
+  display: block;
+  height: 100%;
+  background: #e2c681;
+  transition: width .25s ease;
+}
+.game-stage .quiz-answers button {
+  transition: background .15s,border-color .15s;
+}
+.game-stage .game-meta {
+  min-height: 2em;
+}
+.game-stage .typing-text {
+  overflow-wrap: anywhere;
+}
+@media(max-width:600px) {
+  .floor-row {
+    grid-template-columns: 43px minmax(0,1fr);
+    padding: 8px;
+    gap: 8px;
+  }
+  .floor-number strong {
+    font-size: 1.5rem;
+  }
+  .floor-rooms {
+    grid-template-columns: 1fr;
+  }
+  .floor-filter button {
+    padding: 8px;
+    font-size: .78rem;
+  }
+}
+.account-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.account-nav a,.account-nav button {
+  font-size: 13px;
+  padding: 8px 10px;
+}
+.account-link {
+  color: var(--gold);
+}
+@media(max-width:850px) {
+  .account-nav {
+    margin-left: auto;
+  }
+  .account-nav button {
+    padding: 6px 8px;
+  }
+  .account-nav .account-link {
+    display: none;
+  }
+}
+@media(max-width:480px) {
+  .nav-cta {
+    display: none;
+  }
+  .account-nav {
+    gap: 4px;
+  }
+}
+/* V5: full-width indoor directory on the homepage, with its call to action below. */
+.campus-home-stack {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 20px;
+  width: 100%;
+}
+.campus-home-directory {
+  min-width: 0;
+  width: 100%;
+}
+.campus-home-directory .indoor-guide {
+  width: 100%;
+  max-width: none;
+}
+.campus-home-directory .floor-rooms {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,230px),1fr));
+}
+.campus-home-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(20px,3vw,36px);
+}
+.campus-home-cta h3 {
+  margin: 0 0 6px;
+}
+.campus-home-cta p {
+  margin: 0;
+}
+.campus-home-cta .btn {
+  flex-shrink: 0;
+}
+.campus-home-directory .floor-row {
+  padding: 16px;
+  min-height: 100px;
+}
+@media(max-width:600px) {
+  .campus-home-cta {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .campus-home-cta .btn {
+    text-align: center;
+  }
+  .campus-home-directory .floor-rooms {
+    grid-template-columns: 1fr;
+  }
+  .campus-home-directory .floor-row {
+    padding: 8px;
+    min-height: 0;
+  }
+}

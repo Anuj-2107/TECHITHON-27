@@ -1,0 +1,47 @@
+"""End-to-end HTTP/cookie regression: temporary DB only, no live email."""
+import os,sys,tempfile,subprocess,time,json,urllib.request,urllib.error,http.cookiejar,socket,sqlite3
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+with tempfile.TemporaryDirectory() as td:
+    db=Path(td)/'test.db'
+    with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
+    env={**os.environ,'TECH_DB':str(db),'PORT':str(port),'TECH_DISABLE_DEMO':'0','TECH_HTTPS':'0','TECH_REQUIRE_VERIFY':'0'}
+    proc=subprocess.Popen([sys.executable,'preview.py'],cwd=root,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    url=f'http://127.0.0.1:{port}'
+    def client():return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    candidate,admin,other,guest=client(),client(),client(),client()
+    def call(client,path,b=None,status=200):
+        req=urllib.request.Request(url+('/api/'+path if not path.startswith('/') else path),data=None if b is None else json.dumps(b).encode(),headers={'Content-Type':'application/json'} if b is not None else {})
+        try:r=client.open(req,timeout=12)
+        except urllib.error.HTTPError as e:r=e
+        raw=r.read();assert r.code==status,(path,r.code,status,raw);return json.loads(raw) if not path.startswith('/') else raw
+    def signup(cl,email,name):return call(cl,'signup',{'name':name,'college':'Atharva','email':email,'password':'StrongPass@123','role':'admin'})
+    def login(cl,email,pw='StrongPass@123',role='auto',status=200):return call(cl,'login',{'email':email,'password':pw,'role':role},status)
+    try:
+        for i in range(100):
+            try:call(guest,'health');break
+            except (OSError,urllib.error.URLError):time.sleep(.1)
+        else:raise AssertionError('Server unavailable')
+        signup(candidate,'candidate@example.com','Candidate');assert call(candidate,'me')['user']['role']=='participant';call(candidate,'logout',{});login(candidate,'candidate@example.com');assert call(candidate,'me')['user']['role']=='participant'
+        rid=call(candidate,'register',{'event_id':'chess'},201)['id'];assert call(candidate,'me')['registrations'][0]['id']==rid;call(candidate,'register',{'event_id':'chess'},409);assert call(candidate,'pass',{'id':rid})['qr'].startswith('data:image/svg+xml');call(candidate,'profile',{'name':'Updated Candidate','college':'Atharva','role':'admin'});assert call(candidate,'me')['user']['role']=='participant';print('PASS 1: candidate signup, login, profile, registration, duplicate prevention, QR, role injection blocked')
+        signup(other,'other@example.com','Other Candidate');other_rid=call(other,'register',{'event_id':'robo-race'},201)['id'];call(other,'pass',{'id':rid},404);call(other,'cancel',{'id':rid},404)
+        login(admin,'admin@example.invalid','Admin@12345');users=call(admin,'admin/users',{})['users'];uid=next(u['id'] for u in users if u['email']=='candidate@example.com');call(admin,'admin/users',{'action':'promote','user_id':uid,'events':['chess','code-clash']});print('PASS 2: admin promotes existing user and assigns multiple events')
+        call(candidate,'logout',{});login(candidate,'candidate@example.com');assert call(candidate,'me')['user']['role']=='council';d=call(candidate,'council/dashboard');assert {e['id'] for e in d['events']}=={'chess','code-clash'} and [r['id'] for r in d['registrations']]==[rid];call(candidate,'council/registration',{'id':rid,'status':'pending'});assert call(candidate,'council/dashboard')['registrations'][0]['registration_status']=='pending';call(candidate,'council/registration',{'id':rid,'status':'confirmed'});call(candidate,'announce',{'event_id':'chess','title':'Update','message':'Bring ID'},201);call(candidate,'council/event',{'id':'chess','description':'Assigned event description','venue':'Approved room','time':'14:00','duration':'60 min'});assert next(e for e in call(guest,'data')['events'] if e['id']=='chess')['venue']=='Approved room';print('PASS 3: same credentials, council workspace, scoped status changes and announcements')
+        call(candidate,'council/checkin',{'id':other_rid,'checked_in':True},404);call(candidate,'council/registration',{'id':other_rid,'status':'rejected'},404);call(candidate,'announce',{'event_id':'robo-race','title':'Forbidden','message':'Forbidden'},403);call(candidate,'admin/users',{},403);call(candidate,'council/event',{'id':'robo-race','venue':'Unauthorised'},403);print('PASS 4: unassigned event and admin operations blocked')
+        call(other,'admin',{},403);call(other,'admin/users',{'action':'promote','user_id':uid,'events':['chess']},403);call(guest,'admin',{'key':'test-admin-key'},403);call(other,'council/dashboard',status=403);print('PASS 5: candidate and anonymous admin/council requests denied')
+        call(admin,'admin/users',{'action':'demote','user_id':uid});call(candidate,'council/dashboard',status=403);assert call(candidate,'me')['user'] is None;login(candidate,'candidate@example.com');assert call(candidate,'me')['user']['role']=='participant' and call(candidate,'me')['registrations'][0]['id']==rid;print('PASS 6: role revocation, stale session denied, registration retained')
+        call(candidate,'logout',{});assert call(candidate,'me')['user'] is None;login(candidate,'candidate@example.com');assert call(candidate,'me')['user']['role']=='participant';print('PASS 7: logout and correct role on re-login')
+        call(candidate,'/');assert call(candidate,'me')['user']['role']=='participant';assert call(candidate,'me')['registrations'];print('PASS 8: session persists across reload and repeated requests')
+        event=call(admin,'admin/event/create',{'name':'New event','description':'New competition','venue':'Lab','time':'11:00','duration':'60 min','category':'Coding','team':2},201)['event'];assert any(e['id']==event['id'] for e in call(guest,'data')['events']);call(other,'register',{'event_id':event['id']},201)
+        call(candidate,'admin/event/create',{},403);call(admin,'admin/users',{'action':'promote','user_id':uid,'events':[event['id']]});call(admin,'admin/users',{'action':'assign','user_id':uid,'events':['robo-race']});login(candidate,'candidate@example.com');assert [e['id'] for e in call(candidate,'council/dashboard')['events']]==['robo-race']
+        call(admin,'admin/event/assign',{'event_id':'robo-race','user_id':None});assert call(candidate,'council/dashboard')['events']==[]
+        call(admin,'admin/event/assign',{'event_id':'chess','user_id':uid});assert [e['id'] for e in call(candidate,'council/dashboard')['events']]==['chess']
+        adm_dash=call(admin,'admin',{});assert 'stats' in adm_dash and adm_dash['stats']['council']==2 and 'chess' in adm_dash['event_managers']
+        call(admin,'admin/users',{'action':'disable','user_id':uid});call(candidate,'council/dashboard',status=403);login(candidate,'candidate@example.com',status=403)
+        c=sqlite3.connect(db)
+        try:
+            assert c.execute('PRAGMA integrity_check').fetchone()[0]=='ok';assert not c.execute('PRAGMA foreign_key_check').fetchall();assert all(len(r[0])==64 for r in c.execute('SELECT token FROM users WHERE token IS NOT NULL'));assert c.execute('SELECT assigned_by FROM assignments WHERE user_id=?',(uid,)).fetchone()[0] is not None
+        finally:
+            c.close()
+        print('PASS: event creation, reassignment, deactivation, token hashes, SQLite integrity and FK check')
+    finally:proc.terminate();proc.wait(timeout=5)

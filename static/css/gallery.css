@@ -1,0 +1,214 @@
+/* Shared directory and council assignment controls (the old 3D model is retired). */
+.assignment-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.assignment-grid label { flex: 1 1 190px; }
+.campus-event-locator label { display: block; margin: 10px 0; }
+.staff-admin fieldset { border: 1px solid #d4af3740; padding: 12px; border-radius: 12px; }
+.campus-home-directory { width: 100%; }
+/* Vol 3: photo-led campus experience */
+.campus-photo-explorer {
+  display: grid;
+  gap: 24px;
+  width: 100%;
+  min-width: 0;
+}
+.campus-gallery-intro {
+  max-width: 760px;
+}
+.campus-gallery-intro h2 {
+  margin: 10px 0 12px;
+}
+.campus-gallery-filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.campus-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 18px;
+}
+.campus-gallery-card {
+  padding: 0;
+  overflow: hidden;
+  min-width: 0;
+  transition: transform .3s ease,border-color .3s ease;
+}
+.campus-gallery-card:hover {
+  transform: translateY(-3px);
+}
+.campus-gallery-copy {
+  padding: 20px;
+}
+.campus-gallery-copy h3 {
+  margin: 12px 0 8px;
+}
+.campus-photo-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  position: relative;
+  aspect-ratio: 16/10;
+  overflow: hidden;
+  background: #161820;
+  border: 0;
+  border-radius: 0;
+  cursor: zoom-in;
+}
+.campus-photo-button img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform .65s cubic-bezier(.2,.65,.2,1);
+}
+.campus-photo-button:hover img {
+  transform: scale(1.05);
+}
+.campus-photo-button img[hidden],.campus-gallery-card[hidden],.photo-unavailable[hidden],.campus-lightbox img[hidden] {
+  display: none!important;
+}
+.photo-unavailable {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  padding: 18px;
+  color: #bcb8ae;
+  font-size: .85rem;
+  text-align: center;
+}
+.photo-expand {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  background: #0b0c10d9;
+  color: #e8ca88;
+  border: 1px solid #d4af3766;
+  border-radius: 50%;
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+}
+.photo-credit {
+  font-size: .75rem;
+  line-height: 1.5;
+  color: #d4af88;
+  overflow-wrap: anywhere;
+}
+.campus-lightbox {
+  width: min(900px,94vw);
+  max-height: 90vh;
+  overflow: auto;
+  background: #111218;
+  color: #f5f3ef;
+  border: 1px solid #d4af3760;
+  border-radius: 16px;
+  padding: 20px;
+}
+.campus-lightbox::backdrop {
+  background: #000c;
+  backdrop-filter: blur(8px);
+}
+.campus-lightbox img {
+  display: block;
+  width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  margin-top: 32px;
+}
+.campus-lightbox-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-size: 24px;
+  padding: 2px 12px;
+}
+.campus-directory-details summary {
+  cursor: pointer;
+}
+.campus-directory-details .room-tile {
+  margin-top: 12px;
+}
+.campus-directory-details input {
+  width: 100%;
+}
+.campus-event-locator select {
+  max-width: 100%;
+}
+@media(max-width:850px) {
+  .campus-gallery-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:520px) {
+  .campus-gallery-grid {
+    grid-template-columns: 1fr;
+  }
+  .campus-gallery-copy {
+    padding: 16px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .campus-gallery-card,.campus-photo-button img {
+    transition: none!important;
+  }
+}
+/* Admin dashboard tabs and clean panel layout */
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0;
+}
+.admin-tabs button {
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: inherit;
+  cursor: pointer;
+  font-weight: 600;
+}
+.admin-tabs button.active {
+  background: var(--gold);
+  color: #090a0d;
+  border-color: var(--gold);
+}
+.admin-stack {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: 1fr;
+}
+.admin-panel[hidden] {
+  display: none;
+}
+.admin-filter-bar {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit,minmax(180px,1fr));
+  margin: 14px 0;
+}
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 20px;
+}
+.admin-tabs button[aria-selected='true'] {
+  background: var(--gold);
+  color: #090a0d;
+  border-color: var(--gold);
+}
+.admin-panel[hidden] {
+  display: none;
+}
+.admin-panel {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.admin-stack {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}

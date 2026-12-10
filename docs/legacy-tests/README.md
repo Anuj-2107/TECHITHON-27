@@ -1,0 +1,1 @@
+These historical tests were supplied in the original project. They intentionally refer to sample events or older authentication/registration rules that are no longer valid in the source-backed catalogue. Their text is preserved for reference; use the maintained tests under `tests/` for this release.

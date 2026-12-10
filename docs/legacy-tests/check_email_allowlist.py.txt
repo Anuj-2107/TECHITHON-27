@@ -1,0 +1,58 @@
+"""Regression checks for administrator-approved email grants and mailbox activation."""
+import os, sys, tempfile, re
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+with tempfile.TemporaryDirectory() as tmp:
+    os.environ.update(TECH_DB=str(Path(tmp)/'allowlist.db'), TECH_REQUIRE_VERIFY='0', TECH_DISABLE_DEMO='0', TECH_HTTPS='0', TECH_LOCAL_DEMO='0', SMTP_HOST='test.invalid', SMTP_FROM='owner@example.com', ADMIN_EMAIL='', ADMIN_PASSWORD='')
+    from backend import core, access360
+    core.init()
+    core.seed_admin(email='owner@example.com', password='AdminPassword123', name='Owner')
+    def call(path, body=None, token='', status=200):
+        result, code = core.handle('/api/'+path, 'GET' if body is None else 'POST', body or {}, token)
+        assert code == status, (path, code, result)
+        return result
+    def login(email, password, status=200):
+        return call('login', {'email':email,'password':password}, status=status).get('token')
+    admin = login('owner@example.com','AdminPassword123')
+    candidate = call('signup', {'name':'Student','college':'College','email':'volunteer@example.com','password':'OldPassword123','role':'council'},status=200)['token']
+    assert call('me',token=candidate)['user']['role']=='participant'
+    call('council/dashboard',token=candidate,status=403)
+    call('admin/volunteers/appoint',{},candidate,403)
+    event = 'techithon-web-2027'
+    with core.connect() as c:
+        uid=c.execute('SELECT id FROM users WHERE email=?',('volunteer@example.com',)).fetchone()['id']
+    call('admin/users',{'action':'promote','user_id':uid,'events':[event]},admin,403)
+    payload={'name':'Volunteer','email':' VOLUNTEER@example.com ','phone':'9876543210','events':[event]}
+    captured=[]
+    with patch.object(access360,'send_smtp',side_effect=lambda address,subject,body: captured.append((address,body)) or True):
+        appointment=call('admin/volunteers/appoint',payload,admin,201)
+    assert appointment['activation_required'] and appointment['invitation_url'] is None
+    assert captured[0][0]=='volunteer@example.com'
+    invite=re.search(r'#access/invite/([^\s]+)',captured[0][1]).group(1)
+    call('me',token=candidate); call('council/dashboard',token=candidate,status=403)
+    login('volunteer@example.com','OldPassword123',401)
+    call('otp/resend',{'email':'volunteer@example.com'},status=403)
+    body={'purpose':'invite','token':invite,'password':'NewPassword123','email':'different@example.com'}
+    call('access/accept',body,status=403)
+    body['email']='volunteer@example.com'
+    call('access/accept',body)
+    call('access/accept',body,status=400)
+    staff=login('VOLUNTEER@example.com','NewPassword123')
+    assert call('me',token=staff)['assigned_events']==[event]
+    assert call('council/dashboard',token=staff)['events'][0]['id']==event
+    login('different@example.com','NewPassword123',401)
+    # A role or mismatched stored grant is insufficient, even with a valid old session.
+    with core.connect() as c:
+        c.execute('UPDATE assignments SET approved_email=? WHERE user_id=?',('different@example.com',uid))
+    call('council/dashboard',token=staff,status=403)
+    login('volunteer@example.com','NewPassword123',403)
+    call('admin/event/assign',{'event_id':event,'user_ids':[uid]},admin)
+    staff=login('volunteer@example.com','NewPassword123')
+    call('admin/event/assign',{'event_id':event,'user_ids':[]},admin)
+    call('council/dashboard',token=staff,status=403)
+    assert call('me',token=login('volunteer@example.com','NewPassword123'))['user']['role']=='participant'
+    # Normal mode requires SMTP, with no local manual link escape hatch.
+    os.environ.update(TECH_REQUIRE_VERIFY='1',SMTP_HOST='',SMTP_FROM='')
+    call('admin/volunteers/appoint',{**payload,'email':'other@example.com'},admin,503)
+    print('PASS: public role injection, mandatory verification, exact approved email, SMTP recipient and no UI secret, old candidate password/OTP blocked, replay, mismatched grant, revocation, and no SMTP fail-closed.')

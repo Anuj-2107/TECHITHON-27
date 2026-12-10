@@ -1,0 +1,8 @@
+TECHITHON'27 — START HERE
+1. Read TEST_RESULTS.md: actual PostgreSQL, Flask/Gunicorn, Brevo inbox and Render checks are still pending. Do not use real participants before passing them.
+2. Extract and open this folder in VS Code. Install: python -m pip install -r requirements.txt
+3. Local: python -m scripts.configure_admin (fresh database only), then python start_site.py
+4. Tests: python run_tests.py
+5. Deployment: DEPLOYMENT_GUIDE.md, then MIGRATION_GUIDE.md and BREVO_SETUP.md.
+6. Production does NOT need Cloudflare or a Windows launcher.
+7. Original private database and .env remain in your source archive; this source-only ZIP excludes both. Keep a private backup; rotate exposed credentials.

@@ -1,0 +1,25 @@
+import urllib.request as u, urllib.error, http.cookiejar, json, time, os
+base=os.environ.get('TECH_TEST_URL','http://127.0.0.1:8765'); jar=http.cookiejar.CookieJar(); op=u.build_opener(u.HTTPCookieProcessor(jar))
+def request(path,body=None,status=200,client=op):
+ req=u.Request(base+path,data=json.dumps(body).encode() if body is not None else None,headers={'Content-Type':'application/json'} if body is not None else {})
+ try: resp=client.open(req,timeout=5)
+ except urllib.error.HTTPError as e: resp=e
+ assert resp.code==status,(path,resp.code,status,resp.read())
+ raw=resp.read();return json.loads(raw) if path.startswith('/api/') else raw
+assert request('/api/health')['database']=='connected'; d=request('/api/data'); assert len(d['events'])==8 and len(d['venues'])==6
+assert request('/').count(b'atharva-logo.png')==1
+for f in ['css/style.css','js/app.js','js/games.js','images/atharva-logo.png','images/techithon.svg']: assert len(request('/static/'+f))>50
+request('/api/register',{'event_id':'robo-race'},401); email=f'demo{time.time_ns()}@example.com'; pw='testpass123'
+request('/api/signup',{'name':'Demo Player','college':'Demo College','email':email,'password':pw});assert request('/api/me')['user']['email']==email
+request('/api/register',{'event_id':'code-clash','members':'extra'},400)
+r=request('/api/register',{'event_id':'robo-race','team':'Demo Team','members':'Person A\nPerson B'},201); rid=r['id'];assert request('/api/pass',{'id':rid})['qr'].startswith('data:image/svg+xml;base64,')
+request('/api/register',{'event_id':'robo-race'},409)
+for game in ['reaction','quiz','typing','maze','carrom','chess']:request('/api/score',{'game':game,'score':300})
+request('/api/score',{'game':'quiz','score':100}); assert len(request('/api/me')['scores'])==6; assert next(x for x in request('/api/me')['scores'] if x['game']=='quiz')['score']==300
+request('/api/score',{'game':'quiz','score':999},400); assert request('/api/leaderboard')['leaders'][0]['xp']==1800
+assert 'Official' in request('/api/assistant',{'question':'When is the festival date?'})['answer'] or '2027' in request('/api/assistant',{'question':'When is the festival date?'})['answer']
+request('/api/admin',{'key':'wrong'},403);a=request('/api/admin',{'key':os.environ.get('TECH_TEST_ADMIN','test-admin-key')});assert any(x['id']==rid for x in a['registrations'])
+request('/api/admin/checkin',{'key':os.environ.get('TECH_TEST_ADMIN','test-admin-key'),'id':rid,'checked_in':True});assert request('/api/me')['registrations'][0]['checked_in']==1
+other=u.build_opener(u.HTTPCookieProcessor(http.cookiejar.CookieJar()));request('/api/signup',{'name':'Other','college':'Demo','email':'other'+email,'password':pw},client=other);request('/api/pass',{'id':rid},404,client=other);request('/api/cancel',{'id':rid},404,client=other)
+request('/api/logout',{});assert request('/api/me')['user'] is None;request('/api/login',{'email':email,'password':'wrongpass'},401);request('/api/login',{'email':email,'password':pw});assert request('/api/me')['registrations'][0]['id']==rid
+request('/api/cancel',{'id':rid});assert not request('/api/me')['registrations'];print('PASS: HTTP health, all assets, signup/login/logout, registration, invalid team rejection, duplicate prevention, QR, all six score endpoints, best score, leaderboard, assistant, admin authorization/check-in, cross-account access, cancellation.')

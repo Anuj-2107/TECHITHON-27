@@ -1,0 +1,75 @@
+"""Real HTTP cookie-session test: local account, appointments and scoped messages."""
+import os, sys, tempfile, subprocess, time, json, urllib.request, urllib.error, http.cookiejar, socket
+from pathlib import Path
+from datetime import datetime, timezone, timedelta
+ROOT = Path(__file__).resolve().parents[1]
+with tempfile.TemporaryDirectory() as td:
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0)); port = sock.getsockname()[1]
+    env = {**os.environ, 'TECH_DB':str(Path(td)/'test.db'), 'PORT':str(port), 'TECH_REQUIRE_VERIFY':'0', 'TECH_HTTPS':'0','TECH_DISABLE_DEMO':'0','SMTP_HOST':'','SMTP_FROM':'','ADMIN_EMAIL':'owner@example.com','ADMIN_NAME':'Owner','ADMIN_PASSWORD':'Six123'}
+    proc = subprocess.Popen([sys.executable,'preview.py'],cwd=ROOT,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    base = f'http://127.0.0.1:{port}'
+    def client(): return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    def call(c, path, payload=None, expected=200):
+        req = urllib.request.Request(base+'/api/'+path,data=None if payload is None else json.dumps(payload).encode(),headers={'Content-Type':'application/json'} if payload is not None else {})
+        try: response = c.open(req,timeout=12)
+        except urllib.error.HTTPError as exc: response=exc
+        result=json.loads(response.read()); assert response.code == expected,(path,response.code,result)
+        return result
+    owner,a,b,c, outsider = [client() for _ in range(5)]
+    try:
+        for _ in range(100):
+            try: call(owner,'health'); break
+            except OSError: time.sleep(.1)
+        else: raise AssertionError('Server not running')
+        call(owner,'login',{'email':'owner@example.com','password':'Six123'}); assert call(owner,'me')['user']['role']=='admin'
+        # Caller-provided role has no authority.
+        call(c,'signup',{'email':'candidate@example.com','password':'Candidate123','name':'Candidate','college':'College','role':'admin'})
+        assert call(c,'me')['user']['role']=='participant'
+        call(c,'team/messages',expected=403)
+        def event(name):
+            eid=call(owner,'admin/event/create',{'name':name,'description':'Test only','venue':'Lab','time':'10:00','duration':'60 min','team':1,'category':'Test'},201)['event']['id']
+            now=datetime.now(timezone.utc)
+            call(owner,'admin/catalogue',{'action':'save','id':eid,'date':(now+timedelta(days=1)).date().isoformat(),'time':'10:00','registration_start':(now-timedelta(hours=1)).isoformat(),'registration_end':(now+timedelta(hours=1)).isoformat(),'source_url':'https://atharvauniversity.org/','source_label':'Fixture','organiser':'QA','verification':'confirmed','registration_mode':'internal','archived':False})
+            return eid
+        x,y=event('Test Robotics'),event('Test Coding')
+        def appoint(email, events, cl):
+            payload={'name':email.split('@')[0],'email':email,'phone':'9876543210','events':events}
+            r=call(owner,'admin/volunteers/appoint',payload,201)
+            assert r['activation_required'] and r['invitation_url']
+            token=r['invitation_url'].split('/')[-1]
+            call(cl,'access/accept',{'purpose':'invite','token':token,'email':'wrong@example.com','password':'Volunteer123'},403)
+            call(cl,'access/accept',{'purpose':'invite','token':token,'email':email,'password':'Volunteer123'})
+            call(cl,'access/accept',{'purpose':'invite','token':token,'email':email,'password':'Volunteer123'},400)
+            call(cl,'login',{'email':email,'password':'Volunteer123','role':'admin'})
+            assert call(cl,'me')['user']['role']=='council'
+            return r['user_id']
+        aid=appoint('one@example.com',[x],a)
+        bid=appoint('two@example.com',[x],b)
+        oid=appoint('other@example.com',[y],outsider)
+        call(c,'admin/volunteers/appoint',{'name':'X'},403)
+        # Existing verified volunteer receives additional assignment without new credentials.
+        r=call(owner,'admin/volunteers/appoint',{'name':'One','email':'one@example.com','phone':'+919876543210','events':[x]},201)
+        assert not r['activation_required']
+        reg=call(c,'register',{'event_id':x},201)['id']
+        call(a,'register',{'event_id':x},403)
+        other=call(a,'register',{'event_id':y},201)['id']
+        for cl in (a,b): assert [r['id'] for r in call(cl,'council/dashboard')['registrations']]==[reg]
+        call(outsider,'council/checkin',{'id':reg,'checked_in':True},404)
+        call(a,'council/checkin',{'id':reg,'checked_in':True}); assert call(b,'council/dashboard')['registrations'][0]['checked_in']
+        call(a,'announce',{'event_id':x,'title':'Public update','message':'Report to desk'},201)
+        call(a,'team/send',{'event_id':x,'audience':'team','title':'Team note','message':'Staff instructions'},201)
+        call(a,'team/send',{'event_id':x,'audience':'organiser','title':'Private report','message':'Only organiser'},201)
+        call(a,'team/send',{'event_id':y,'audience':'team','title':'Denied','message':'No'},403)
+        assert {m['title'] for m in call(owner,'team/messages')['messages']}=={'Team note','Private report'}
+        assert {m['title'] for m in call(b,'team/messages')['messages']}=={'Team note'}
+        assert not call(outsider,'team/messages')['messages'] and call(outsider,'team/messages')['announcements'][0]['title']=='Public update'
+        assert call(c,'inbox')['items'][0]['title']=='Public update'
+        call(owner,'admin/event/assign',{'event_id':x,'user_ids':[bid]}); call(a,'team/messages',expected=403)
+        call(a,'login',{'email':'one@example.com','password':'Volunteer123'}); assert call(a,'me')['user']['role']=='participant'
+        call(owner,'admin/users',{'action':'demote','user_id':bid}); call(b,'team/messages',expected=403)
+        call(owner,'logout',{}); assert call(owner,'me')['user'] is None
+        call(owner,'login',{'email':'owner@example.com','password':'Six123'}); assert call(owner,'me')['user']['role']=='admin'
+        print('PASS: 6-character existing admin login, new invitation, existing appointments, multiple volunteers, ownership, team/organiser privacy, public updates, revocation, logout and cookie persistence.')
+    finally:
+        proc.terminate(); proc.wait(timeout=5)

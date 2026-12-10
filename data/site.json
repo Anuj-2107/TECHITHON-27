@@ -1,0 +1,144 @@
+{
+  "venues": [
+    {
+      "name": "Auditorium",
+      "detail": "Opening ceremony, talks and quiz sessions",
+      "x": 50,
+      "y": 18
+    },
+    {
+      "name": "Computer lab",
+      "detail": "Coding and website development",
+      "x": 23,
+      "y": 42
+    },
+    {
+      "name": "Exhibition zone",
+      "detail": "AI projects and design showcase",
+      "x": 77,
+      "y": 42
+    },
+    {
+      "name": "Robotics zone",
+      "detail": "Robot demonstrations and races",
+      "x": 23,
+      "y": 76
+    },
+    {
+      "name": "Gaming zone",
+      "detail": "Chess and carrom competitions",
+      "x": 77,
+      "y": 76
+    },
+    {
+      "name": "Help desk",
+      "detail": "Registration and festival assistance",
+      "x": 50,
+      "y": 92
+    }
+  ],
+  "festival": {
+    "date": "Full festival date not confirmed",
+    "iso": "",
+    "hours": "See individual event listings",
+    "status": "Confirmed committee and organiser announcements are separated from third-party listings. Full TECHITHON festival schedule not verified.",
+    "university": "Atharva University, Mumbai",
+    "address": "Malad-Marve Road, Charkop Naka, Malad West, Mumbai 400095, India",
+    "contact": "info@atharvauniversity.org",
+    "phone": "022 4029 4949",
+    "founder": "Shri Sunil Rane",
+    "website": "https://atharvauniversity.org/",
+    "history": "https://atharvauniversity.org/ieee-techithon-2026",
+    "confirmed": false
+  },
+  "campus_rooms": [
+    {
+      "name": "Auditorium",
+      "phase": "Phase 3",
+      "floor": 1,
+      "room": "Auditorium",
+      "source": "https://atharvacoe.ac.in/wp-content/uploads/22-23-Notice-film-screening.docx.pdf",
+      "year": "2023 notice"
+    },
+    {
+      "name": "Library",
+      "phase": "Phase 1",
+      "floor": 2,
+      "room": "Library",
+      "source": "https://atharvacoe.ac.in/library/",
+      "year": "Published library page"
+    },
+    {
+      "name": "Library",
+      "phase": "Phase 1",
+      "floor": 4,
+      "room": "Library",
+      "source": "https://atharvacoe.ac.in/library/",
+      "year": "Published library page"
+    },
+    {
+      "name": "Embedded Systems & Networking",
+      "phase": "Engineering — phase unspecified",
+      "floor": 5,
+      "room": "Lab A",
+      "source": "https://atharvacoe.ac.in/wp-content/uploads/Master%20Time%20Table%202022-23%20Even%20Sem.docx.pdf",
+      "year": "2022–23 timetable"
+    },
+    {
+      "name": "AI & Machine Learning",
+      "phase": "Engineering — phase unspecified",
+      "floor": 5,
+      "room": "Lab B",
+      "source": "https://atharvacoe.ac.in/wp-content/uploads/Master%20Time%20Table%202022-23%20Even%20Sem.docx.pdf",
+      "year": "2022–23 timetable"
+    },
+    {
+      "name": "Analog & Digital Electronics",
+      "phase": "Engineering — phase unspecified",
+      "floor": 3,
+      "room": "Lab C",
+      "source": "https://atharvacoe.ac.in/wp-content/uploads/Master%20Time%20Table%202022-23%20Even%20Sem.docx.pdf",
+      "year": "2022–23 timetable"
+    },
+    {
+      "name": "Communication & Instrumentation",
+      "phase": "Engineering — phase unspecified",
+      "floor": 3,
+      "room": "Lab D",
+      "source": "https://atharvacoe.ac.in/wp-content/uploads/Master%20Time%20Table%202022-23%20Even%20Sem.docx.pdf",
+      "year": "2022–23 timetable"
+    },
+    {
+      "name": "Software Engineering & Web Technology",
+      "phase": "Engineering — phase unspecified",
+      "floor": 3,
+      "room": "Lab E",
+      "source": "https://atharvacoe.ac.in/wp-content/uploads/Master%20Time%20Table%202022-23%20Even%20Sem.docx.pdf",
+      "year": "2022–23 timetable"
+    },
+    {
+      "name": "EXTC Laboratory",
+      "phase": "Engineering — phase unspecified",
+      "floor": 4,
+      "room": "Lab 8B",
+      "source": "https://atharvacoe.ac.in/wp-content/uploads/Master%20Time%20Table%202022-23%20Even%20Sem.docx.pdf",
+      "year": "2022–23 timetable"
+    },
+    {
+      "name": "Seminar Hall",
+      "phase": "Phase 3",
+      "floor": 4,
+      "room": "Seminar Hall",
+      "source": "https://atharvacoe.ac.in/sih-2020/",
+      "year": "2020 event record"
+    },
+    {
+      "name": "Computer Centre (CC Lab)",
+      "phase": "Phase 1",
+      "floor": 5,
+      "room": "CC Lab",
+      "source": "https://atharvacoe.ac.in/courses/applied-science-humanities/",
+      "year": "Published department page"
+    }
+  ]
+}

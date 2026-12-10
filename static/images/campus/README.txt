@@ -1,0 +1,1 @@
+Optional local photo cache. Run python -m scripts.download_campus_photos on an internet-connected computer to download source photographs. The site otherwise tries the credited online sources automatically. You may replace these files with authorised photos of the same facility.

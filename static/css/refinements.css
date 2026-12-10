@@ -1,0 +1,387 @@
+/* Final visual system: balanced editorial cards, accessible schedule and role workspaces. */
+.split {
+  align-items: stretch;
+}
+.split>.card,.split>.uni-panel {
+  height: 100%;
+  min-width: 0;
+}
+.full-split {
+  margin: 24px 0;
+  align-items: stretch;
+}
+.page-content>.split>.card:first-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: clamp(24px,4vw,48px);
+}
+.page-content .card p {
+  line-height: 1.75;
+}
+.info-list {
+  padding-left: 1.25rem;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.info-list li {
+  margin: .4rem 0;
+}
+.registration-welcome,.page-content>.form-card {
+  max-width: 850px;
+  width: 100%;
+  margin-inline: auto;
+  padding: clamp(24px,5vw,54px);
+}
+.registration-welcome h2 {
+  max-width: 24ch;
+}
+.faq-panel {
+  margin-top: 30px;
+}
+.faq-panel details {
+  padding: 18px 0;
+}
+.faq-panel summary {
+  font-size: 17px;
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--white);
+}
+.faq-panel p {
+  max-width: 86ch;
+  margin: 16px 0 0;
+}
+.history-intro {
+  padding: clamp(25px,5vw,60px);
+}
+.history-track {
+  margin: 32px 0;
+  display: grid;
+  gap: 16px;
+}
+.history-item {
+  display: grid;
+  grid-template-columns: minmax(110px,150px) 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.history-item>strong {
+  font-size: clamp(20px,3vw,36px);
+  color: var(--gold);
+  letter-spacing: -.035em;
+}
+.history-item p {
+  margin: 0;
+}
+.block-title {
+  margin: 36px 0 16px;
+}
+.academic-grid {
+  margin-top: 24px;
+}
+.school-card {
+  display: flex;
+  flex-direction: column;
+}
+.school-card details {
+  margin-top: auto;
+  padding-top: 15px;
+}
+.school-card h3 {
+  min-height: 2.2em;
+}
+.real-map {
+  overflow: hidden;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: #171b24;
+  min-height: 300px;
+}
+.real-map iframe {
+  display: block;
+  width: 100%;
+  height: 380px;
+  border: 0;
+}
+.schedule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 18px;
+  background: linear-gradient(115deg,#21151e,#15171f);
+}
+.schedule-date {
+  min-width: 92px;
+  text-align: center;
+  border-left: 1px solid var(--line);
+  padding: 0 10px 0 24px;
+}
+.schedule-date strong {
+  display: block;
+  font-size: 56px;
+  line-height: 1;
+  color: var(--gold);
+}
+.schedule-date span {
+  letter-spacing: .2em;
+}
+.schedule-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+.schedule-tools label {
+  min-width: min(100%,230px);
+}
+.schedule-list {
+  display: grid;
+  gap: 12px;
+}
+.schedule-card {
+  display: grid;
+  grid-template-columns: 120px minmax(0,1fr) auto;
+  gap: 22px;
+  align-items: center;
+  padding: 24px;
+}
+.schedule-time {
+  border-right: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+}
+.schedule-time strong {
+  font-size: 34px;
+  color: var(--gold);
+  line-height: 1.1;
+}
+.schedule-time span,.schedule-time small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.schedule-main h3 {
+  margin: 8px 0;
+}
+.schedule-main p {
+  margin: 6px 0;
+}
+.schedule-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.schedule-meta span {
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.schedule-actions {
+  display: grid;
+  gap: 8px;
+}
+.registered {
+  color: var(--cyan);
+}
+.staff-admin {
+  margin-top: 24px;
+}
+.checkline {
+  display: flex!important;
+  gap: 10px;
+  align-items: center;
+  margin: 15px 0;
+}
+.checkline input {
+  width: auto!important;
+  margin: 0!important;
+}
+.update-list {
+  margin-top: 20px;
+}
+.update-item {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.update-item.unread {
+  border-left: 3px solid var(--gold);
+  background: #e7c77d09;
+}
+.update-item p {
+  white-space: pre-wrap;
+}
+.update-item h3 {
+  font-size: 18px;
+  margin: 12px 0;
+}
+.chat {
+  width: min(440px,calc(100vw - 24px));
+  max-height: min(700px,calc(100dvh - 100px));
+  border: 1px solid #e7c77d55;
+  box-shadow: 0 30px 90px #0009;
+}
+.chat-head {
+  background: linear-gradient(120deg,#32202a,#171921);
+  padding: 18px;
+}
+.chat-log {
+  max-height: min(390px,48dvh);
+  overflow: auto;
+}
+.chat-log p {
+  padding: 12px 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.chat-paragraph {
+  display: block;
+  margin-bottom: 9px;
+}
+.chat-paragraph:last-child {
+  margin-bottom: 0;
+}
+.chat-paragraph a {
+  color: var(--gold);
+  text-decoration: underline;
+}
+.game-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: linear-gradient(110deg,#1e2b34,#211923);
+  margin-bottom: 20px;
+}
+.game-banner h3 {
+  margin: 8px 0 0;
+}
+.typed-good {
+  color: #81e9e2;
+}
+.typed-bad {
+  color: #ff8b98;
+  text-decoration: underline;
+}
+.quiz-score {
+  padding: 12px;
+  background: #1c222b;
+  color: var(--gold);
+  margin: 15px 0;
+  border-radius: 8px;
+}
+.game-stage select {
+  max-width: 360px;
+}
+.game-stage canvas {
+  max-width: 100%;
+  height: auto;
+  touch-action: none;
+}
+.hero:before {
+  animation: ambient-drift 12s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes ambient-drift {
+  from {
+    opacity: .65;
+    transform: translate3d(-1%,0,0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(1%,0,0);
+  }
+}
+.btn,.card {
+  transition: transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s,background-color .3s,box-shadow .3s;
+}
+.card:hover {
+  border-color: #e7c77d35;
+}
+.page-enter {
+  animation: page-in .42s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media(max-width:850px) {
+  .schedule-card {
+    grid-template-columns: 90px 1fr;
+    gap: 15px;
+  }
+  .schedule-actions {
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .schedule-time strong {
+    font-size: 26px;
+  }
+  .real-map iframe {
+    height: 320px;
+  }
+  .nav {
+    gap: 12px;
+  }
+}
+@media(max-width:520px) {
+  .history-item {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .schedule-card {
+    grid-template-columns: 1fr;
+  }
+  .schedule-time {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 10px;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .schedule-actions {
+    grid-column: auto;
+  }
+  .schedule-date strong {
+    font-size: 40px;
+  }
+  .schedule-date {
+    min-width: 60px;
+    padding-left: 12px;
+  }
+  .schedule-head h2 {
+    font-size: 27px;
+  }
+  .game-banner {
+    padding: 10px;
+  }
+  .chat {
+    right: 12px;
+  }
+  .real-map iframe {
+    height: 280px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .hero:before,.page-enter {
+    animation: none!important;
+  }
+  .card,.btn {
+    transition: none!important;
+  }
+}

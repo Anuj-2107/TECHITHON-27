@@ -1,0 +1,279 @@
+[
+  {
+    "id": "code-clash",
+    "name": "Code Clash",
+    "category": "Coding",
+    "icon": "⌘",
+    "description": "Solve algorithmic puzzles and turn logic into working code under a time limit.",
+    "rules": [
+      "Solve the supplied problems independently.",
+      "Submissions are scored by correctness and time.",
+      "Bring a valid student ID and arrive 15 minutes before the scheduled start."
+    ],
+    "team": 1,
+    "venue": "Computer lab",
+    "time": "09:30",
+    "duration": "90 min",
+    "coordinator": "Aarav Mehta",
+    "phone": "0000000001",
+    "desk": "Coding desk",
+    "fee": "No payment collected on this website",
+    "prize": "See event desk",
+    "details": "Work through a sequence of programming problems, beginning with logic and moving toward algorithm design. Participants should be able to explain their approach and test edge cases under a time limit. Bring familiarity with a programming language and basic data structures.",
+    "rounds": [
+      "Problem briefing",
+      "Timed coding round",
+      "Submission and result review"
+    ],
+    "judging": [
+      "Correctness",
+      "Efficiency",
+      "Clarity and originality"
+    ],
+    "email": "code-clash@example.invalid",
+    "contact_sample": true
+  },
+  {
+    "id": "robo-race",
+    "name": "Robo Race",
+    "category": "Robotics",
+    "icon": "◈",
+    "description": "Design and control a robot through a challenging obstacle course.",
+    "rules": [
+      "Use a team-built robot.",
+      "Complete the course without interfering with other robots.",
+      "Bring a valid student ID and arrive 15 minutes before the scheduled start."
+    ],
+    "team": 4,
+    "venue": "Robotics zone",
+    "time": "10:30",
+    "duration": "60 min",
+    "coordinator": "Riya Shah",
+    "phone": "0000000002",
+    "desk": "Robotics desk",
+    "fee": "No payment collected on this website",
+    "prize": "See event desk",
+    "details": "Build or prepare a compact robot that can navigate turns and obstacles with reliable control. The challenge rewards consistent movement, thoughtful construction and practical troubleshooting. Inspect your hardware and battery before reporting to the desk.",
+    "rounds": [
+      "Robot inspection",
+      "Practice run",
+      "Timed course run"
+    ],
+    "judging": [
+      "Completion",
+      "Time",
+      "Control and rule compliance"
+    ],
+    "email": "robo-race@example.invalid",
+    "contact_sample": true
+  },
+  {
+    "id": "web-sprint",
+    "name": "Web Sprint",
+    "category": "Development",
+    "icon": "⟨/⟩",
+    "description": "Build a creative, usable website from a surprise design brief.",
+    "rules": [
+      "Submit an original website.",
+      "Demonstrate a functional user journey.",
+      "Judging considers design, accessibility and functionality.",
+      "Bring a valid student ID and arrive 15 minutes before the scheduled start."
+    ],
+    "team": 3,
+    "venue": "Computer lab",
+    "time": "11:30",
+    "duration": "120 min",
+    "coordinator": "Kabir Joshi",
+    "phone": "0000000003",
+    "desk": "Development desk",
+    "fee": "No payment collected on this website",
+    "prize": "See event desk",
+    "details": "Transform a surprise brief into a usable website with purposeful navigation and visual hierarchy. Prepare a clear explanation of the design choices and demonstrate a complete user flow rather than a static mockup.",
+    "rounds": [
+      "Brief and planning",
+      "Development sprint",
+      "Live demonstration"
+    ],
+    "judging": [
+      "Usability",
+      "Creativity",
+      "Working functionality",
+      "Accessibility"
+    ],
+    "email": "web-sprint@example.invalid",
+    "contact_sample": true
+  },
+  {
+    "id": "ai-expo",
+    "name": "AI Innovation Expo",
+    "category": "Innovation",
+    "icon": "✳",
+    "description": "Showcase a prototype that uses AI to solve a meaningful real-world problem.",
+    "rules": [
+      "Explain the problem, approach and limitations.",
+      "Demonstrate a working prototype.",
+      "Credit datasets and external libraries.",
+      "Bring a valid student ID and arrive 15 minutes before the scheduled start."
+    ],
+    "team": 4,
+    "venue": "Exhibition zone",
+    "time": "13:00",
+    "duration": "90 min",
+    "coordinator": "Anaya Desai",
+    "phone": "0000000004",
+    "desk": "Innovation desk",
+    "fee": "No payment collected on this website",
+    "prize": "See event desk",
+    "details": "Present an AI-powered prototype focused on a meaningful problem. Explain the data, model or logic, expected users, evaluation and limitations. Demonstrate the workflow and show how your solution could be improved responsibly.",
+    "rounds": [
+      "Project setup",
+      "Prototype demonstration",
+      "Judges’ questions"
+    ],
+    "judging": [
+      "Problem relevance",
+      "Technical feasibility",
+      "Evaluation",
+      "Presentation"
+    ],
+    "email": "ai-expo@example.invalid",
+    "contact_sample": true
+  },
+  {
+    "id": "chess",
+    "name": "Chess Masters",
+    "category": "Gaming",
+    "icon": "♞",
+    "description": "Think ahead and compete in a strategy-focused chess tournament.",
+    "rules": [
+      "Respect the opponent and tournament officials.",
+      "Use standard chess rules.",
+      "Bring a valid student ID and arrive 15 minutes before the scheduled start."
+    ],
+    "team": 1,
+    "venue": "Gaming zone",
+    "time": "14:00",
+    "duration": "60 min",
+    "coordinator": "Ishaan Kulkarni",
+    "phone": "0000000005",
+    "desk": "Chess desk",
+    "fee": "No payment collected on this website",
+    "prize": "See event desk",
+    "details": "Compete in a focused game of strategy and calculation. Players should understand legal moves, check, checkmate and fair play. Report before the round and confirm the pairing and time-control rules at the desk.",
+    "rounds": [
+      "Pairings",
+      "Competitive rounds",
+      "Result verification"
+    ],
+    "judging": [
+      "Game results",
+      "Fair play",
+      "Tie-break rules set by organisers"
+    ],
+    "email": "chess@example.invalid",
+    "contact_sample": true
+  },
+  {
+    "id": "tech-quiz",
+    "name": "Tech Quiz",
+    "category": "Innovation",
+    "icon": "?",
+    "description": "Challenge your knowledge of programming, science and emerging technology.",
+    "rules": [
+      "Answer within the time limit.",
+      "No external search during rounds.",
+      "Bring a valid student ID and arrive 15 minutes before the scheduled start."
+    ],
+    "team": 2,
+    "venue": "Auditorium",
+    "time": "15:00",
+    "duration": "45 min",
+    "coordinator": "Meera Patil",
+    "phone": "0000000006",
+    "desk": "Quiz desk",
+    "fee": "No payment collected on this website",
+    "prize": "See event desk",
+    "details": "Test knowledge across programming, science, computing and emerging technologies. Expect a mixture of recall, reasoning and application rather than memorisation alone. Teams should coordinate answers within the allowed response window.",
+    "rounds": [
+      "Qualifying questions",
+      "Progressively harder round",
+      "Final score review"
+    ],
+    "judging": [
+      "Correct answers",
+      "Response time where applicable",
+      "Rule compliance"
+    ],
+    "email": "tech-quiz@example.invalid",
+    "contact_sample": true
+  },
+  {
+    "id": "carrom",
+    "name": "Carrom League",
+    "category": "Gaming",
+    "icon": "◎",
+    "description": "Aim, strike and compete in a tabletop precision challenge.",
+    "rules": [
+      "Respect turn order.",
+      "Bring a valid student ID and arrive 15 minutes before the scheduled start."
+    ],
+    "team": 2,
+    "venue": "Gaming zone",
+    "time": "15:30",
+    "duration": "45 min",
+    "coordinator": "Vihaan Rao",
+    "phone": "0000000007",
+    "desk": "Carrom desk",
+    "fee": "No payment collected on this website",
+    "prize": "See event desk",
+    "details": "Compete in a precision tabletop game using controlled striker shots and thoughtful positioning. Players should practise pocketing coins, defending and planning their next turn. Confirm exact board and queen rules at the desk.",
+    "rounds": [
+      "Pairing and briefing",
+      "Competitive board play",
+      "Score verification"
+    ],
+    "judging": [
+      "Legal pockets",
+      "Match outcome",
+      "Fair play"
+    ],
+    "email": "carrom@example.invalid",
+    "contact_sample": true
+  },
+  {
+    "id": "design",
+    "name": "Design Tomorrow",
+    "category": "Development",
+    "icon": "✦",
+    "description": "Create a compelling interface for a future-facing digital product.",
+    "rules": [
+      "Design an original user experience.",
+      "Present your design rationale.",
+      "Submit the required prototype format.",
+      "Bring a valid student ID and arrive 15 minutes before the scheduled start."
+    ],
+    "team": 2,
+    "venue": "Exhibition zone",
+    "time": "16:00",
+    "duration": "60 min",
+    "coordinator": "Tara Menon",
+    "phone": "0000000008",
+    "desk": "Design desk",
+    "fee": "No payment collected on this website",
+    "prize": "See event desk",
+    "details": "Develop a user-centred interface for a future-facing digital product. Start from user needs, build a coherent visual system and present a usable prototype. Explain why your choices improve the experience.",
+    "rounds": [
+      "Design brief",
+      "Wireframe and prototype",
+      "Presentation"
+    ],
+    "judging": [
+      "User experience",
+      "Visual hierarchy",
+      "Originality",
+      "Rationale"
+    ],
+    "email": "design@example.invalid",
+    "contact_sample": true
+  }
+]

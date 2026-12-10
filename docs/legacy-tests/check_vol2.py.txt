@@ -1,0 +1,52 @@
+"""Exercise the new lifecycle, role permissions, campus edits, one-time links and public-mode verification."""
+import os,sys,tempfile,time
+from pathlib import Path
+with tempfile.TemporaryDirectory() as t:
+    os.environ['TECH_DB']=str(Path(t)/'test.db');os.environ['TECH_ADMIN_KEY']='legacy-test-key'
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+    from backend import core,access360; from scripts import setup_demo
+    setup_demo.setup(reset=True,announce=False,legacy_key=False)
+    def call(path,b=None,token='',status=200):
+        d,s=core.handle('/api/'+path,'GET' if b is None else 'POST',b or {},token)
+        assert s==status,(path,s,d)
+        return d
+    def login(email,password,role,status=200):return call('login',dict(email=email,password=password,role=role),status=status).get('token')
+    admin=login('admin@example.invalid','Admin@12345','admin');participant=login('participant@example.invalid','Participant@123','participant')
+    call('admin/access',{},participant,403);call('admin/campus360',{'action':'event','event_id':'chess','room_id':'room-1'},participant,403)
+    email='volunteer@example.com'
+    invite=call('admin/access',dict(action='invite',name='Volunteer',email=email,events=['chess','robo-race']),admin)
+    token=invite['invitation_url'].rsplit('/',1)[1];assert token and 'localhost' not in invite['invitation_url']
+    call('access/accept',dict(purpose='reset',token=token,password='Volunteer@123'),status=400)
+    call('access/accept',dict(purpose='invite',token=token,password='Volunteer@123'))
+    call('access/accept',dict(purpose='invite',token=token,password='Volunteer@123'),status=400)
+    council=login(email,'Volunteer@123','council')
+    assert {e['id'] for e in call('council/dashboard',token=council)['events']}=={'chess','robo-race'}
+    call('admin/access',dict(action='revoke',email=email,events=['chess']),admin)
+    assert {e['id'] for e in call('council/dashboard',token=council)['events']}=={'robo-race'}
+    call('admin/access',dict(action='disable',email=email),admin)
+    call('council/dashboard',token=council,status=403);login(email,'Volunteer@123','council',403)
+    call('admin/access',dict(action='enable',email=email),admin)
+    login(email,'Volunteer@123','council')
+    call('access/request',dict(email=email,purpose='reset'))
+    with core.connect() as c:
+        m=c.execute("SELECT message FROM access_mail WHERE email=? ORDER BY id DESC",(email,)).fetchone()[0]
+        reset=m.split('\n\n')[1].rsplit('/',1)[1]
+    call('access/accept',dict(purpose='reset',token=reset,password='NewVolunteer@123'))
+    login(email,'Volunteer@123','council',401);login(email,'NewVolunteer@123','council')
+    rooms=call('campus360');assert len(rooms['rooms'])==11
+    d=call('admin/campus360',dict(action='room',name='Test Lab',phase='Test phase',room='T1',floor=6),admin)
+    r=next(r for r in d['rooms'] if r['name']=='Test Lab')
+    call('admin/campus360',dict(action='event',event_id='chess',room_id=r['id']),admin)
+    assert call('campus360')['locations']['chess']==r['id']
+    assert 'Test Lab' in call('assistant',{'question':'Where is Chess?'})['answer']
+    os.environ['TECH_REQUIRE_VERIFY']='1'
+    new='new@example.com';d=call('signup',dict(email=new,name='New Student',college='Atharva',password='NewStudent@123'),status=201);assert d['verification_pending'] and 'token' not in d
+    login(new,'NewStudent@123','participant',403)
+    with core.connect() as c:
+        m=c.execute("SELECT message FROM access_mail WHERE email=? ORDER BY id DESC",(new,)).fetchone()[0];verify=m.split('\n\n')[1].rsplit('/',1)[1]
+    call('access/accept',dict(purpose='verify',token=verify));login(new,'NewStudent@123','participant')
+    expired=call('admin/access',dict(action='invite',name='Expired',email='expired@example.com',events=['chess']),admin)['invitation_url'].rsplit('/',1)[1]
+    with core.connect() as c:c.execute('UPDATE access_links SET expires=? WHERE digest=?',(int(time.time())-1,access360.digest(expired)))
+    call('access/accept',dict(purpose='invite',token=expired,password='Expired@123'),status=400)
+    os.environ['TECH_DISABLE_DEMO']='1';call('admin',{'key':'legacy-test-key'},status=403);login('admin@example.invalid','Admin@12345','admin',403)
+    print('PASS: invitation activation, single-use/expiry, event assignment/revoke, disabled session, reset, verification, campus CRUD/locator and chatbot, public-mode restrictions.')
