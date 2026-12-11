@@ -29,6 +29,8 @@ function eventActions(e) {
         if (e.registration_mode === 'internal')
             return link('#register/' + encodeURIComponent(e.id), 'Register now ↗', 'gold');
     }
+    if (e.registration_status === 'closed' && e.registration_mode === 'external')
+        return `<span class="muted">${esc(STATUS_LABELS[e.registration_status] || 'Registration unavailable')}</span><br>${externalEventLink(e.registration_url, 'View official event details')}`;
     return `<span class="muted">${esc(STATUS_LABELS[e.registration_status] || 'Registration unavailable')}</span>${e.source_check?.pending_review ? '<small class="source-review-note">Source change needs review</small>' : ''}`;
 }
 function eventSource(e) {

@@ -5,6 +5,7 @@ import re
 import hashlib
 import secrets
 import threading
+import time
 from difflib import SequenceMatcher
 from math import sqrt
 from datetime import datetime, timezone
@@ -16,6 +17,8 @@ from pathlib import Path
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 _embedding_cache = {}
 _embedding_lock = threading.Lock()
+_answer_cache = {}
+_answer_cache_lock = threading.Lock()
 
 
 def migrate(conn):
@@ -444,16 +447,31 @@ def local_evidence(question, previous, knowledge=None):
 
 
 def answer(question, previous, events, history=None, knowledge=None):
+    key = hashlib.sha256(('|'.join([
+        re.sub(r'\s+', ' ', str(question).strip().lower()),
+        str(sorted((e.get('id',''), e.get('date',''), e.get('registration_status','')) for e in events)),
+        str(previous).strip().lower(),
+    ])).encode('utf-8')).hexdigest()
+    now = time.time()
+    with _answer_cache_lock:
+        cached = _answer_cache.get(key)
+        if cached and now - cached[0] < 60:
+            return dict(cached[1])
+        if len(_answer_cache) > 256:
+            _answer_cache.clear()
     history = normalize_history(history)
     casual = local_conversation(question)
     if casual:
         generated = generate(question, '', history)
-        return {
+        result = {
             'answer': generated or casual,
             'mode': 'AI conversation' if generated else 'Limited fallback · AI unavailable',
             'sources': [],
             'topic': question[:180],
         }
+        with _answer_cache_lock:
+            _answer_cache[key] = (now, dict(result))
+        return result
     recent_questions = ' '.join(turn['content'] for turn in history[-8:] if turn['role'] in ('user', 'summary'))
     followup_context = ' '.join(part for part in (previous, recent_questions) if part)
     matches = event_matches(question, followup_context, events)
@@ -483,6 +501,8 @@ def answer(question, previous, events, history=None, knowledge=None):
         casual = local_conversation(question)
         result['answer'] = casual or 'I could not find a reliable answer in the information available to me. Could you clarify what you mean or name the event you are asking about?'
         result['mode'] = 'Limited fallback · AI unavailable'
+        with _answer_cache_lock:
+            _answer_cache[key] = (now, dict(result))
         return result
     result['answer'] = generated or concise_fallback(question, context, matches)
     if generated and context:
@@ -491,6 +511,8 @@ def answer(question, previous, events, history=None, knowledge=None):
         result['mode'] = 'AI general answer · not university-verified'
     else:
         result['mode'] = 'Verified sources · limited fallback' if has_official or matches else 'Local knowledge · limited fallback'
+    with _answer_cache_lock:
+        _answer_cache[key] = (now, dict(result))
     return result
 
 

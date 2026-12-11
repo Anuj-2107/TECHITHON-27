@@ -212,9 +212,18 @@ def onboarding(c,path,method,b,u,events,clean,pw,error):
         return accept_invitation(c, inv, b, events, clean, pw, error)
     if not u or u['role']!='admin': return error('Administrator access required.',403)
     if method=='GET' and path=='/api/admin/volunteers':
-        invitations=[]
-        for r in c.execute('SELECT id,email,name,phone,events,status,created,expires,accepted_at FROM volunteer_invitations ORDER BY id DESC'):
-            d=dict(r); d['events']=json.loads(d['events']); invitations.append(d)
+        c.execute("UPDATE volunteer_invitations SET email=lower(trim(email))")
+        c.execute("UPDATE users SET email=lower(trim(email))")
+        invitations_by_email = {}
+        history=[]
+        for r in c.execute('SELECT id,email,name,phone,events,status,created,expires,accepted_at,user_id FROM volunteer_invitations ORDER BY id DESC'):
+            d=dict(r)
+            d['email']=clean(d['email'],254).lower()
+            d['events']=sorted(set(json.loads(d['events'])))
+            history.append(d)
+            if d['email'] not in invitations_by_email:
+                invitations_by_email[d['email']] = d
+        invitations=list(invitations_by_email.values())
         active=[]
         for r in c.execute("SELECT * FROM users WHERE role='council' ORDER BY name"):
             if not rbac.approved_grants(c,r): continue
@@ -223,6 +232,7 @@ def onboarding(c,path,method,b,u,events,clean,pw,error):
         errors = access360.invitation_configuration_errors()
         return {
             'invitations': invitations,
+            'invitation_history': history,
             'volunteers': active,
             'mail_configured': access360.smtp_configured(),
             'mail_configuration_error': access360.email_configuration_error(),

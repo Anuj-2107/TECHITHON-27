@@ -71,8 +71,15 @@ def migrate(conn, events, seed_defaults=True):
 
 def refresh(conn, data, events):
     """Reload on each API request so all views and workers agree with SQLite."""
-    events.clear()
+    # Keep authoritative seed information current while preserving administrator overrides.
     overrides = {r['id']: json.loads(r['payload']) for r in conn.execute('SELECT id,payload FROM event_overrides')}
+    for seed in SEEDS:
+        existing = conn.execute('SELECT payload FROM event_catalog WHERE id=?', (seed['id'],)).fetchone()
+        if existing is None:
+            conn.execute('INSERT INTO event_catalog(id,payload) VALUES(?,?)', (seed['id'], json.dumps(seed)))
+        elif seed['id'] not in overrides:
+            conn.execute('UPDATE event_catalog SET payload=? WHERE id=?', (json.dumps(seed), seed['id']))
+    events.clear()
     checks = {r['url']: dict(r) for r in conn.execute('SELECT url,status,checked_at,note,pending_review FROM source_checks')}
     for row in conn.execute('SELECT id,payload FROM event_catalog'):
         event = json.loads(row['payload'])
