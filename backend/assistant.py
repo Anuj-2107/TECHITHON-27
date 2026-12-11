@@ -299,10 +299,6 @@ def event_matches(question, previous, events):
         query |= official.tokens(previous)
     generic = {'event', 'events', 'registration', 'register', 'date', 'dates', 'time', 'open', 'closed', 'when', 'competition', 'competitions', 'upcoming', 'schedule', 'deadline', 'prize', 'fee', 'status', 'venue', 'coordinator', 'volunteer', 'volunteers', 'confirmed', 'published', 'who', 'their', 'there', 'all', 'any', 'list', 'available', 'show', 'next', 'current', 'happening', 'happen', 'happens', 'hoga', 'kab', 'kaha'}
     specific = query - generic
-    semantic = _semantic_scores(question + (' ' + previous if previous else ''), [
-        ' '.join(str(event.get(key, '')) for key in ('name', 'description', 'eligibility', 'category', 'organiser'))
-        for event in events
-    ])
     ranked = []
     for index, event in enumerate(events):
         names = official.tokens(event['name']) - {'competition', 'tournament', '2026', '2027', '27'}
@@ -311,10 +307,16 @@ def event_matches(question, previous, events):
         name_hits = len(names & specific)
         content_hits = len(words & specific)
         score = name_hits * 4 + content_hits
-        semantic_score = semantic[index] if semantic else 0.0
-        if (score and (name_hits or content_hits >= 2 or any(len(w) >= 6 for w in words & specific))) or semantic_score >= 0.55:
-            score += semantic_score * 10
+        if score and (name_hits or content_hits >= 2 or any(len(w) >= 6 for w in words & specific)):
             ranked.append((score, event))
+    if not ranked:
+        semantic = _semantic_scores(question + (' ' + previous if previous else ''), [
+            ' '.join(str(event.get(key, '')) for key in ('name', 'description', 'eligibility', 'category', 'organiser'))
+            for event in events
+        ])
+        for index, event in enumerate(events):
+            if semantic and semantic[index] >= 0.55:
+                ranked.append((semantic[index] * 10, event))
     if not ranked and not specific and query & {'event','events','competition','competitions','registration','register','schedule','upcoming','deadline'}:
         return events[:10]
     ranked.sort(key=lambda item: -item[0])
@@ -325,12 +327,17 @@ def event_context(event):
     # Explicit allowlist: no participant counts, emails from accounts or private records.
     fields = {'Event': 'name', 'Date': 'date', 'End date': 'end_date', 'Time (IST)': 'time', 'Venue': 'venue',
               'Organiser': 'organiser', 'Description': 'description', 'Eligibility': 'eligibility',
+              'Event details': 'details', 'Team size': 'team_size', 'Duration': 'duration',
               'Registration opens': 'registration_start', 'Registration closes': 'registration_end',
               'Prize': 'prize', 'Fee': 'fee', 'Public coordinator': 'coordinator', 'Public contact': 'phone',
               'Public email': 'email', 'Official registration form': 'registration_url'}
     lines = [f'{label}: {event[key]}' for label, key in fields.items() if event.get(key) and not (event.get('contact_sample') and key in ('coordinator','phone','email'))]
     for contact in event.get('volunteer_contacts',[]):
         lines.append('Accepted public event coordinator: '+contact['name']+' · '+contact['phone']+' · '+contact['email'])
+    for label in ('rules', 'rounds', 'judging'):
+        values = event.get(label)
+        if values:
+            lines.append(label.title() + ': ' + '; '.join(str(value) for value in values))
     lines.append('Registration status: ' + catalog.registration_status(event))
     lines.append('Source: ' + (event.get('source_url') or 'Administrator-approved event record'))
     return '\n'.join(lines)
@@ -446,11 +453,115 @@ def local_evidence(question, previous, knowledge=None):
     return text, sources
 
 
+def _event_date_label(event):
+    try:
+        start = datetime.strptime(event['date'], '%Y-%m-%d')
+        end = datetime.strptime(event.get('end_date') or event['date'], '%Y-%m-%d')
+    except (KeyError, ValueError, TypeError):
+        return event.get('date', 'Date to be announced')
+    start_day = str(int(start.strftime('%d')))
+    if end == start:
+        return start.strftime('%B ') + start_day + start.strftime(', %Y')
+    end_day = str(int(end.strftime('%d')))
+    if start.month == end.month and start.year == end.year:
+        return start.strftime('%B ') + start_day + '–' + end_day + start.strftime(', %Y')
+    return start.strftime('%B ') + start_day + start.strftime(', %Y') + ' – ' + end.strftime('%B ') + end_day + end.strftime(', %Y')
+
+
+def instant_event_answer(question, event):
+    """Answer common event FAQs from the reviewed catalogue without network or AI latency."""
+    text = str(question or '').strip().lower()
+    asks_date = bool(re.search(r'\b(when|date|dates|schedule|kab)\b', text))
+    asks_time = bool(re.search(r'\b(when|time|timing|kab)\b', text))
+    asks_venue = bool(re.search(r'\b(where|venue|location|kaha)\b', text))
+    asks_registration = bool(re.search(r'\b(register|registration|deadline|apply|status|closed|open)\b', text))
+    asks_team = bool(re.search(r'\b(team|member|members)\b', text))
+    asks_prize = bool(re.search(r'\b(prize|award|cash)\b', text))
+    asks_fee = bool(re.search(r'\b(fee|cost|price)\b', text))
+    asks_eligibility = bool(re.search(r'\b(eligibility|eligible|who can|students)\b', text))
+    asks_rules = bool(re.search(r'\b(rule|rules|guideline|guidelines)\b', text))
+    asks_organiser = bool(re.search(r'\b(organizer|organiser|partner|organizes|organises)\b', text))
+    asks_contact = bool(re.search(r'\b(contact|coordinator|phone|email|reach)\b', text))
+    asks_overview = bool(re.search(r'\b(what is|tell me|about|overview|objective|objectives|details|describe|explain)\b', text))
+    if not any((asks_date, asks_time, asks_venue, asks_registration, asks_team, asks_prize,
+                asks_fee, asks_eligibility, asks_rules, asks_organiser, asks_contact, asks_overview)):
+        return None
+
+    lines = ['**' + event['name'] + '**']
+    if asks_overview or not any((asks_date, asks_time, asks_venue, asks_registration, asks_team, asks_prize,
+                                 asks_fee, asks_eligibility, asks_rules, asks_organiser, asks_contact)):
+        if event.get('description'):
+            lines.append(event['description'])
+        if event.get('details') and event['details'] != event.get('description'):
+            lines.append(event['details'])
+    facts = []
+    if asks_date or asks_time or asks_overview:
+        facts.append(('Date', _event_date_label(event)))
+    if asks_time or asks_overview:
+        facts.append(('Time (IST)', event.get('time') or 'To be announced'))
+    if asks_venue or asks_overview:
+        facts.append(('Venue', event.get('venue')))
+    if asks_organiser or asks_overview:
+        facts.append(('Organiser', event.get('organiser')))
+    if asks_team or asks_overview:
+        team_size = event.get('team_size')
+        if team_size:
+            facts.append(('Team size', team_size))
+        elif event.get('team'):
+            facts.append(('Maximum team size', str(event['team'])))
+    if asks_overview and event.get('duration'):
+        facts.append(('Format', event['duration']))
+    if asks_eligibility or asks_overview:
+        if event.get('eligibility'):
+            facts.append(('Eligibility', event['eligibility']))
+    if asks_prize or asks_overview:
+        if event.get('prize') and event['prize'] != 'To be announced':
+            facts.append(('Prize', event['prize']))
+    if asks_fee or (asks_overview and event.get('fee') != 'To be announced'):
+        if event.get('fee') and event['fee'] != 'Not published':
+            facts.append(('Entry fee', event['fee']))
+    if asks_registration or asks_overview:
+        state = catalog.registration_status(event)
+        facts.append(('Registration', 'Closed' if state == 'closed' else state.replace('_', ' ').title()))
+        if event.get('registration_end'):
+            try:
+                deadline = datetime.fromisoformat(event['registration_end'])
+                facts.append(('Deadline', deadline.strftime('%d %B %Y')))
+            except ValueError:
+                pass
+    lines.extend('- **' + label + ':** ' + str(value) for label, value in facts if value)
+    if asks_rules and event.get('rules'):
+        lines.append('**Rules and format**')
+        lines.extend('- ' + str(rule) for rule in event['rules'])
+    if asks_contact:
+        coordinator = event.get('coordinator')
+        if coordinator and coordinator != 'To be announced':
+            lines.append('- **Coordinator:** ' + coordinator)
+        if event.get('phone'):
+            lines.append('- **Phone:** ' + str(event['phone']))
+        if event.get('email'):
+            lines.append('- **Email:** ' + str(event['email']))
+        if not (coordinator and coordinator != 'To be announced') and not event.get('phone') and not event.get('email'):
+            lines.append('Public organiser contact details have not been announced.')
+    if event.get('registration_status') == 'closed' and event.get('registration_url'):
+        lines.append('[View official event details](' + event['registration_url'] + ')')
+    source_url = event.get('source_url') or event.get('registration_url') or '/events'
+    return {
+        'answer': '\n'.join(line for line in lines if line),
+        'mode': 'Confirmed event information · instant answer',
+        'sources': [{'url': source_url, 'fetched_at': event.get('source_reviewed_at') or event.get('verified_at') or '', 'state': 'administrator-reviewed'}],
+        'topic': event.get('name', question)[:180],
+    }
+
+
 def answer(question, previous, events, history=None, knowledge=None):
+    history = normalize_history(history)
     key = hashlib.sha256(('|'.join([
         re.sub(r'\s+', ' ', str(question).strip().lower()),
-        str(sorted((e.get('id',''), e.get('date',''), e.get('registration_status','')) for e in events)),
+        json.dumps([event_context(e) for e in events], sort_keys=True, ensure_ascii=False),
         str(previous).strip().lower(),
+        json.dumps(history, sort_keys=True, ensure_ascii=False),
+        json.dumps(knowledge or [], sort_keys=True, ensure_ascii=False),
     ])).encode('utf-8')).hexdigest()
     now = time.time()
     with _answer_cache_lock:
@@ -459,7 +570,6 @@ def answer(question, previous, events, history=None, knowledge=None):
             return dict(cached[1])
         if len(_answer_cache) > 256:
             _answer_cache.clear()
-    history = normalize_history(history)
     casual = local_conversation(question)
     if casual:
         generated = generate(question, '', history)
@@ -475,7 +585,15 @@ def answer(question, previous, events, history=None, knowledge=None):
     recent_questions = ' '.join(turn['content'] for turn in history[-8:] if turn['role'] in ('user', 'summary'))
     followup_context = ' '.join(part for part in (previous, recent_questions) if part)
     matches = event_matches(question, followup_context, events)
-    result = dict(official.answer(question, followup_context))
+    if len(matches) == 1:
+        instant = instant_event_answer(question, matches[0])
+        if instant:
+            with _answer_cache_lock:
+                _answer_cache[key] = (now, dict(instant))
+            return instant
+    result = dict(official.answer(question, followup_context)) if not matches else {
+        'answer': '', 'mode': 'Event catalogue', 'sources': [], 'topic': question[:180]
+    }
     result['sources'] = list(result.get('sources', []))
     result['topic'] = result.get('topic') or question[:180]
     has_official = bool(result['sources']) and result.get('mode') not in ('No matching official information','Official source unavailable')

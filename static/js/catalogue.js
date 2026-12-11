@@ -45,7 +45,29 @@ function catalogueDetail(id) {
     const e = data.events.find(x => x.id === id);
     if (!e)
         return page('Event not found', 'It may have been archived.', link('#events', 'All events'));
-    return page(esc(e.name), esc(e.description), `${notice}<div class="detail"><article class="card"><div class="event-labels"><span class="tag">${esc(e.category)}</span>${statusMarkup(e)}</div>${e.poster_url && /^(https:\/\/|\/media\/poster\/)/i.test(e.poster_url) ? `<figure class="public-event-poster"><img src="${esc(e.poster_url)}" alt="${esc(e.name)} event poster" loading="lazy" onerror="this.hidden=true"></figure>` : ''}<h3>About the event</h3><p>${esc(e.details || e.description)}</p><h3>Eligibility</h3><p>${esc(e.eligibility || 'Not published')}</p><h3>Rules & format</h3>${e.rules?.length ? listMarkup(e.rules) : '<p>Official rules not yet available.</p>'}${e.rounds?.length ? '<h3>Rounds</h3>' + listMarkup(e.rounds) : ''}${e.judging?.length ? '<h3>Judging</h3>' + listMarkup(e.judging) : ''}<h3>Source and verification</h3>${eventSource(e)}${e.listing_status ? `<p class="notice">${esc(e.listing_status)}</p>` : ''}</article><aside class="card"><h3>Event information</h3><dl class="event-facts"><dt>Date</dt><dd>${esc(eventDate(e))}</dd><dt>Time</dt><dd>${esc(eventTime(e))}</dd><dt>Venue</dt><dd>${esc(e.venue)}</dd><dt>Organiser</dt><dd>${esc(e.organiser || 'Not published')}</dd><dt>Registration opens</dt><dd>${esc(deadlineText(e.registration_start))}</dd><dt>Registration closes</dt><dd>${esc(deadlineText(e.registration_end))}</dd><dt>Entry fee</dt><dd>${esc(e.fee || 'Not published')}</dd><dt>Prize</dt><dd>${esc(e.prize || 'Not published')}</dd></dl>${e.deadline_note ? `<p class="muted">${esc(e.deadline_note)}</p>` : ''}${contactMarkup(e)}<div data-event-action="${esc(e.id)}">${eventActions(e)}</div></aside></div><div class="actions">${link('#events', '← All events')}${link('#campus/' + encodeURIComponent(e.id), 'Locate venue →')}</div>`);
+    const facts = [
+        ['Date', eventDate(e)],
+        ['Time', e.time ? eventTime(e) : 'To be announced'],
+        ['Venue', e.venue],
+        ['Organiser', e.organiser],
+        ['Format', e.duration],
+        ['Team size', e.team_size],
+        ['Eligibility', e.eligibility],
+        ['Registration', STATUS_LABELS[e.registration_status] || 'Registration unavailable'],
+        ['Registration deadline', e.registration_end ? deadlineText(e.registration_end) : ''],
+        ['Entry fee', e.fee],
+        ['Prize', e.prize]
+    ].filter(([, value]) => value && value !== 'Not published');
+    const sections = [
+        ['Event overview', e.details || e.description],
+        ['Objective', e.objective],
+        ['Eligibility', e.eligibility && e.eligibility !== 'Not published' ? e.eligibility : ''],
+        ['Rules & guidelines', e.rules?.length ? listMarkup(e.rules) : ''],
+        ['Event schedule', e.rounds?.length ? listMarkup(e.rounds) : ''],
+        ['Judging criteria', e.judging?.length ? listMarkup(e.judging) : '']
+    ].filter(([, content]) => content);
+    const content = sections.map(([title, body]) => `<section class="event-detail-section"><h3>${esc(title)}</h3>${title === 'Rules & guidelines' || title === 'Event schedule' || title === 'Judging criteria' ? body : `<p>${esc(body)}</p>`}</section>`).join('');
+    return page(esc(e.name), esc(e.description), `${notice}<div class="detail"><article class="card"><div class="event-labels"><span class="tag">${esc(e.category)}</span>${statusMarkup(e)}</div>${e.poster_url && /^(https:\/\/|\/media\/poster\/)/i.test(e.poster_url) ? `<figure class="public-event-poster"><img src="${esc(e.poster_url)}" alt="${esc(e.name)} event poster" loading="lazy" onerror="this.hidden=true"></figure>` : ''}${content}<section class="event-detail-section"><h3>Source and verification</h3>${eventSource(e)}${e.listing_status ? `<p class="notice">${esc(e.listing_status)}</p>` : ''}</section></article><aside class="card"><h3>Event information</h3><dl class="event-facts">${facts.map(([label, value]) => `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join('')}</dl>${e.deadline_note ? `<p class="muted">${esc(e.deadline_note)}</p>` : ''}${contactMarkup(e)}<div data-event-action="${esc(e.id)}">${eventActions(e)}</div></aside></div><div class="actions">${link('#events', '← All events')}${link('#campus/' + encodeURIComponent(e.id), 'Locate venue →')}</div>`);
 }
 function catalogueSchedule() {
     const groups = new Map();

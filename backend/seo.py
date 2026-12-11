@@ -60,6 +60,21 @@ def status(e):
     return LABELS.get(catalog.registration_status(e), 'Registration unavailable')
 
 
+def deadline_text(value):
+    if not value:
+        return ''
+    try:
+        from datetime import datetime
+        parsed = datetime.fromisoformat(value)
+        return parsed.strftime('%d %B %Y, %I:%M %p IST')
+    except ValueError:
+        return value
+
+
+def detail_list(items):
+    return '<ul>' + ''.join('<li>' + esc(item) + '</li>' for item in items) + '</ul>'
+
+
 def listing(e):
     return f'<article class="card"><p class="event-status status-{esc(e.get("registration_status"))}">{esc(status(e))}</p><h2><a href="{esc(event_url(e))}">{esc(e["name"])}</a></h2><p>{esc(e["description"])}</p><p>{esc(date_text(e))} · {esc(e["venue"])}</p><p>{esc(e.get("source_label"))}</p></article>'
 
@@ -109,7 +124,34 @@ def page(path):
         code=200; indexable=True; structured_data=None
     elif e:
         title=e['name']+' | Atharva University events'; desc=e['description']; code=200; indexable=e.get('verification')=='confirmed'; structured_data=structured(e,origin)
-        body=f'<h1>{esc(e["name"])}</h1><p>{esc(e["description"])}</p><article class="card"><h2>Event details</h2><p>{esc(status(e))}</p><p>Date: {esc(date_text(e))}</p><p>Venue: {esc(e["venue"])}</p><p>Organiser: {esc(e.get("organiser") or "Not published")}</p><p>Registration opens: {esc(e.get("registration_start") or "Not published")}</p><p>Registration closes: {esc(e.get("registration_end") or "Not published")}</p><p>Source: {esc(e.get("source_label"))} · Last reviewed: {esc(e.get("source_reviewed_at") or "Not reviewed")}</p>'
+        facts = [
+            ('Date', date_text(e)),
+            ('Venue', e.get('venue')),
+            ('Organiser', e.get('organiser')),
+            ('Duration / format', e.get('duration')),
+            ('Team size', e.get('team_size')),
+            ('Eligibility', e.get('eligibility')),
+            ('Entry fee', e.get('fee')),
+            ('Prize', e.get('prize')),
+            ('Registration status', status(e)),
+            ('Registration deadline', deadline_text(e.get('registration_end'))),
+        ]
+        facts = [(label, value) for label, value in facts if value and value != 'Not published']
+        body = (
+            f'<h1>{esc(e["name"])}</h1><p>{esc(e["description"])}</p><article class="card">'
+            f'<h2>Event overview</h2><p>{esc(e.get("details") or e["description"])}</p>'
+            f'<h2>Event information</h2><dl class="event-facts">'
+            + ''.join(f'<dt>{esc(label)}</dt><dd>{esc(value)}</dd>' for label, value in facts)
+            + '</dl>'
+        )
+        if e.get('eligibility') and e['eligibility'] != 'Not published':
+            body += '<h2>Eligibility</h2><p>' + esc(e['eligibility']) + '</p>'
+        if e.get('rules'):
+            body += '<h2>Rules &amp; guidelines</h2>' + detail_list(e['rules'])
+        if e.get('rounds'):
+            body += '<h2>Event schedule</h2>' + detail_list(e['rounds'])
+        if e.get('judging'):
+            body += '<h2>Judging criteria</h2>' + detail_list(e['judging'])
         if e.get('volunteer_contacts'):
             body+='<h3>Event coordinators</h3>'+''.join(f'<p>{esc(x["name"])} · <a href="tel:{esc(x["phone"])}">{esc(x["phone"])}</a> · <a href="mailto:{esc(x["email"])}">{esc(x["email"])}</a></p>' for x in e['volunteer_contacts'])
         if e.get('source_url'):
@@ -119,6 +161,8 @@ def page(path):
                 body+=f'<p><a class="btn gold" href="{esc(e["registration_url"])}" rel="noopener noreferrer">Organiser registration ↗</a></p>'
             elif e.get('registration_mode')=='internal':
                 body+=f'<p><a class="btn gold" href="/#register/{esc(e["id"])}">Register on this website</a></p>'
+        elif catalog.registration_status(e)=='closed' and e.get('registration_url'):
+            body+=f'<p>Registration is closed. <a class="btn outline" href="{esc(e["registration_url"])}" rel="noopener noreferrer">View official event details ↗</a></p>'
         body+=f'<p><a href="/#event/{esc(e["id"])}">Open interactive event page ↗</a></p></article>'
     else:
         title='Event not found | Atharva University'; desc='The requested event is unavailable.'; code=404; indexable=False; structured_data=None;body='<h1>Event not found</h1><p>It may have been archived or removed.</p>'

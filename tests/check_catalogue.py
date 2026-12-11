@@ -91,7 +91,10 @@ with tempfile.TemporaryDirectory() as td:
             call(candidate,'/api/logout',{}); assert call(candidate,'/api/me')['user'] is None
             print('PASS: deadline and external-registration enforcement; local event creation, QR pass, no-SMTP access denial, logout')
             html=call(guest,'/',raw=True); assert 'LogiTHON 2026' in html and '12 DEC 2026 · 09:00' not in html
-            html=call(guest,'/events/logithon-2026',raw=True);assert 'application/ld+json' in html and 'Registration closed' in html
+            html=call(guest,'/events/logithon-2026',raw=True)
+            assert 'application/ld+json' in html and 'Registration closed' in html
+            for detail in ('24-hour national-level hackathon','Team size','2–4 members','₹3,00,000','Rules &amp; guidelines','View official event details'):
+                assert detail in html,detail
             html=call(guest,'/events/hackatharva-2027',status=404,raw=True);assert 'noindex' in html and 'application/ld+json' not in html
             call(guest,'/events/no-such-event',status=404,raw=True)
             xml=call(guest,'/sitemap.xml',raw=True);assert '/events/logithon-2026' in xml and 'hackatharva-2027' not in xml
