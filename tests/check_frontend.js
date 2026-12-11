@@ -22,7 +22,8 @@ console.log('PASS: four password visibility templates, history date blocks, loca
 // Load the actual Vol 2 script after existing scripts to catch integration errors.
 vm.runInContext(fs.readFileSync(root+'/static/js/access360.js','utf8'),sandbox);
 for(const call of ['home()','realMap()','auth("login","council")','recoveryPage("reset")','accessPage("invite")','accessPage("verify")','accessPage("reset")']){const html=vm.runInContext(call,sandbox);assert(html.length>200,call);assert(!html.includes('undefined'),call);}
-const explorer=vm.runInContext('realMap()',sandbox);for(const marker of ['REAL CAMPUS PHOTOGRAPHS','data-photo-id','data-gallery-filter','data-locate-event','data-facility-search','campus-lightbox','Official university gallery'])assert(explorer.includes(marker),marker);
+const explorer=vm.runInContext('realMap()',sandbox);for(const marker of ['OFFICIAL CAMPUS PHOTOGRAPHS','AR-VR Labs','Robotics Centre','Satellite Ground Station','data-photo-id','data-gallery-filter','data-locate-event','data-facility-search','campus-lightbox','Official university gallery'])assert(explorer.includes(marker),marker);
 assert(vm.runInContext('auth("login","council").includes("#recover/reset")',sandbox));assert(vm.runInContext('campusPage().includes("campus-hero-visual")',sandbox));
+assert(vm.runInContext('contactMarkup({coordinator:"To be announced",phone:"",email:""}) === ""',sandbox));
 assert(vm.runInContext('accessPage("invite").includes("data-access-show")',sandbox));
 assert(!explorer.includes('data-tower'));assert.equal((explorer.match(/data-photo-id=/g)||[]).length,8);console.log('PASS: Vol 3 real-photo gallery, account recovery and invitation templates.');

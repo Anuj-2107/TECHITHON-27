@@ -18,11 +18,14 @@ sys.path.insert(0,str(ROOT))
 from backend.catalog import registration_status,SEEDS
 from datetime import timedelta
 
-web=SEEDS[0]; opening=datetime.fromisoformat(web['registration_start']); closing=datetime.fromisoformat(web['registration_end'])
-assert registration_status(web,opening-timedelta(seconds=1))=='upcoming'
-assert registration_status(web,opening)=='open'
-assert registration_status(web,closing)=='open'
-assert registration_status(web,closing+timedelta(microseconds=1))=='closed'
+web=SEEDS[0]
+assert registration_status(web)=='unknown'
+window={**web,'registration_start':'2026-12-03T00:00:00+05:30','registration_end':'2026-12-09T23:59:59+05:30'}
+opening=datetime.fromisoformat(window['registration_start']); closing=datetime.fromisoformat(window['registration_end'])
+assert registration_status(window,opening-timedelta(seconds=1))=='upcoming'
+assert registration_status(window,opening)=='open'
+assert registration_status(window,closing)=='open'
+assert registration_status(window,closing+timedelta(microseconds=1))=='closed'
 assert registration_status(SEEDS[2],opening)=='unverified'
 assert registration_status({**web,'archived':True},opening)=='archived'
 assert registration_status({**web,'registration_end':''},opening)=='unknown'
@@ -95,6 +98,11 @@ with tempfile.TemporaryDirectory() as td:
             assert 'application/ld+json' in html and 'Registration closed' in html
             for detail in ('24-hour national-level hackathon','Team size','2–4 members','₹3,00,000','Rules &amp; guidelines','View official event details'):
                 assert detail in html,detail
+            html=call(guest,'/events/techithon-web-2027',raw=True)
+            for detail in ('11:00 IST','Phase 2 — Banquet Hall','creative and development choices','Deadline not published'):
+                assert detail in html,detail
+            for unsupported in ('Registration opens:','Registration closes:','Open to all students','To be announced','Not listed','Judges will assess'):
+                assert unsupported not in html,unsupported
             html=call(guest,'/events/hackatharva-2027',status=404,raw=True);assert 'noindex' in html and 'application/ld+json' not in html
             call(guest,'/events/no-such-event',status=404,raw=True)
             xml=call(guest,'/sitemap.xml',raw=True);assert '/events/logithon-2026' in xml and 'hackatharva-2027' not in xml
